@@ -1,0 +1,4 @@
+project_id = "ebqfdvigmaigpsxueead"
+
+[functions.wah-chat]
+verify_jwt = false
