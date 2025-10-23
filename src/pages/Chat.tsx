@@ -10,11 +10,32 @@ type Message = {
   content: string;
 };
 
+type BotType = "friend" | "parent" | "therapist";
+
+const botConfig = {
+  friend: {
+    name: "Caring Friend",
+    greeting: "Hi there! 👋 I'm Wah, your mindspace companion. I'm here to listen and support you. How are you feeling today?",
+    emoji: "🤗"
+  },
+  parent: {
+    name: "Loving Parent",
+    greeting: "Hello sweetheart 💜 I'm here for you, just like a parent would be. You can share anything with me. How are you doing today?",
+    emoji: "🤱"
+  },
+  therapist: {
+    name: "Friendly Therapist",
+    greeting: "Welcome 🌿 I'm here to provide a safe, supportive space for you. Let's work through things together. What's on your mind today?",
+    emoji: "🧘"
+  }
+};
+
 const Chat = () => {
+  const [botType, setBotType] = useState<BotType>("friend");
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Hi there! 👋 I'm Wah, your mindspace companion. I'm here to listen and support you. How are you feeling today?",
+      content: botConfig.friend.greeting,
     },
   ]);
   const [input, setInput] = useState("");
@@ -29,6 +50,16 @@ const Chat = () => {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  const handleBotChange = (newBotType: BotType) => {
+    setBotType(newBotType);
+    setMessages([
+      {
+        role: "assistant",
+        content: botConfig[newBotType].greeting,
+      },
+    ]);
+  };
 
   const handleSend = async () => {
     if (!input.trim() || isLoading) return;
@@ -50,6 +81,7 @@ const Chat = () => {
           },
           body: JSON.stringify({
             messages: [...messages, { role: "user", content: userMessage }],
+            botType,
           }),
         }
       );
@@ -103,6 +135,21 @@ const Chat = () => {
             </p>
           </div>
           <div className="w-24"></div>
+        </div>
+        
+        {/* Bot Type Selector */}
+        <div className="max-w-4xl mx-auto mt-3 flex gap-2 justify-center">
+          {(Object.keys(botConfig) as BotType[]).map((type) => (
+            <Button
+              key={type}
+              variant={botType === type ? "default" : "outline"}
+              size="sm"
+              onClick={() => handleBotChange(type)}
+              className="rounded-full text-xs"
+            >
+              {botConfig[type].emoji} {botConfig[type].name}
+            </Button>
+          ))}
         </div>
       </div>
 
