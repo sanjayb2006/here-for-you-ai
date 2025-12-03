@@ -14,7 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      moods: {
+        Row: {
+          created_at: string
+          id: string
+          mood_emoji: string
+          mood_label: string
+          mood_value: number
+          note: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          mood_emoji: string
+          mood_label: string
+          mood_value: number
+          note?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          mood_emoji?: string
+          mood_label?: string
+          mood_value?: number
+          note?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
