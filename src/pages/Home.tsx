@@ -40,15 +40,16 @@ const Home = () => {
             </Button>
           </Link>
 
-          <Button 
-            variant="outline" 
-            size="lg" 
-            disabled
-            className="w-full border-2 text-lg py-6 opacity-50 cursor-not-allowed"
-          >
-            <TrendingUp className="mr-2 h-5 w-5" />
-            Mood Tracker (Coming Soon)
-          </Button>
+          <Link to="/mood" className="w-full">
+            <Button 
+              variant="outline" 
+              size="lg" 
+              className="w-full border-2 text-lg py-6 hover:bg-primary/5 transition-all duration-300"
+            >
+              <TrendingUp className="mr-2 h-5 w-5" />
+              Mood Tracker
+            </Button>
+          </Link>
         </div>
 
         <footer className="pt-12 text-sm text-muted-foreground animate-in fade-in duration-1000 delay-500">
