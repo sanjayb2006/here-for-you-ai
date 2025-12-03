@@ -53,7 +53,7 @@ const Home = () => {
         </div>
 
         <footer className="pt-12 text-sm text-muted-foreground animate-in fade-in duration-1000 delay-500">
-          Developed by [Your Name], CSE Mini Project 2025
+          Developed by Sanjay and Bestin, CSE Mini Project 2025
         </footer>
       </div>
     </div>
