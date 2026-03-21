@@ -131,7 +131,7 @@ const MoodTracker = () => {
       </header>
 
       <main className="flex-1 p-4 space-y-6 max-w-2xl mx-auto w-full">
-        <Card className="border-2 border-primary/20 shadow-lg">
+        <CopingRecommendation />
           <CardHeader className="pb-2">
             <CardTitle className="text-lg flex items-center justify-between">
               <span>How are you feeling today?</span>
