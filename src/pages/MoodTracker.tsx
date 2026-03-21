@@ -9,6 +9,7 @@ import { format, subDays, startOfDay } from "date-fns";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import CopingRecommendation from "@/components/mood/CopingRecommendation";
 
 interface MoodEntry {
   id: string;
@@ -130,6 +131,7 @@ const MoodTracker = () => {
       </header>
 
       <main className="flex-1 p-4 space-y-6 max-w-2xl mx-auto w-full">
+        <CopingRecommendation />
         <Card className="border-2 border-primary/20 shadow-lg">
           <CardHeader className="pb-2">
             <CardTitle className="text-lg flex items-center justify-between">

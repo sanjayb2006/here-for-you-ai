@@ -14,6 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
+      chat_sessions: {
+        Row: {
+          created_at: string
+          id: string
+          persona: string
+          title: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          persona?: string
+          title?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          persona?: string
+          title?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          session_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          role: string
+          session_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          role?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "chat_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       moods: {
         Row: {
           created_at: string
@@ -41,6 +97,42 @@ export type Database = {
           mood_value?: number
           note?: string | null
           user_id?: string | null
+        }
+        Relationships: []
+      }
+      weekly_reports: {
+        Row: {
+          created_at: string
+          dominant_mood: string
+          id: string
+          insight: string
+          mood_count: number
+          suggestion: string
+          trend: string
+          user_id: string
+          week_start: string
+        }
+        Insert: {
+          created_at?: string
+          dominant_mood: string
+          id?: string
+          insight: string
+          mood_count?: number
+          suggestion: string
+          trend: string
+          user_id: string
+          week_start: string
+        }
+        Update: {
+          created_at?: string
+          dominant_mood?: string
+          id?: string
+          insight?: string
+          mood_count?: number
+          suggestion?: string
+          trend?: string
+          user_id?: string
+          week_start?: string
         }
         Relationships: []
       }

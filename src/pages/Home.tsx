@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { MessageCircle, Info, TrendingUp, LogIn, LogOut } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import WeeklyReportCard from "@/components/home/WeeklyReportCard";
 
 const Home = () => {
   const { user, signOut } = useAuth();
@@ -24,7 +25,13 @@ const Home = () => {
           </p>
         </div>
 
-        <div className="flex flex-col gap-4 max-w-md mx-auto pt-8 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-300">
+        {user && (
+          <div className="max-w-md mx-auto animate-in fade-in slide-in-from-bottom-6 duration-1000 delay-200">
+            <WeeklyReportCard />
+          </div>
+        )}
+
+        <div className="flex flex-col gap-4 max-w-md mx-auto pt-4 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-300">
           <Link to="/chat" className="w-full">
             <Button 
               size="lg" 
