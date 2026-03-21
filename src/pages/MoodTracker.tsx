@@ -9,6 +9,7 @@ import { format, subDays, startOfDay } from "date-fns";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import CopingRecommendation from "@/components/mood/CopingRecommendation";
 
 interface MoodEntry {
   id: string;
