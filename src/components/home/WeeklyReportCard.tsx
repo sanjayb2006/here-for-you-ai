@@ -14,8 +14,8 @@ interface WeeklyReport {
 }
 
 const trendIcon: Record<string, React.ReactNode> = {
-  improving: <TrendingUp className="h-4 w-4 text-green-400" />,
-  declining: <TrendingDown className="h-4 w-4 text-red-400" />,
+  improving: <TrendingUp className="h-4 w-4 text-primary" />,
+  declining: <TrendingDown className="h-4 w-4 text-destructive" />,
   stable: <Minus className="h-4 w-4 text-muted-foreground" />,
 };
 
