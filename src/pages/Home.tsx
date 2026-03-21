@@ -1,8 +1,17 @@
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { MessageCircle, Info, TrendingUp } from "lucide-react";
+import { MessageCircle, Info, TrendingUp, LogIn, LogOut } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
 
 const Home = () => {
+  const { user, signOut } = useAuth();
+
+  const handleSignOut = async () => {
+    await signOut();
+    toast.success("Signed out successfully");
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/30 flex flex-col items-center justify-center p-6">
       <div className="max-w-2xl w-full space-y-8 text-center">
@@ -10,9 +19,6 @@ const Home = () => {
           <h1 className="text-4xl md:text-5xl font-bold bg-gradient-to-r from-primary via-primary-glow to-secondary bg-clip-text text-transparent">
             Wah – We Are Here
           </h1>
-          <p className="text-xl text-muted-foreground italic">
-            (Sample Prototype for Mini Project)
-          </p>
           <p className="text-2xl text-foreground/80">
             Your Mindspace Companion 🌿
           </p>
@@ -50,10 +56,33 @@ const Home = () => {
               Mood Tracker
             </Button>
           </Link>
+
+          {user ? (
+            <Button
+              variant="ghost"
+              size="lg"
+              onClick={handleSignOut}
+              className="w-full text-lg py-6 text-muted-foreground hover:text-destructive transition-all duration-300"
+            >
+              <LogOut className="mr-2 h-5 w-5" />
+              Sign Out
+            </Button>
+          ) : (
+            <Link to="/auth" className="w-full">
+              <Button 
+                variant="ghost" 
+                size="lg" 
+                className="w-full text-lg py-6 text-muted-foreground hover:text-primary transition-all duration-300"
+              >
+                <LogIn className="mr-2 h-5 w-5" />
+                Sign In
+              </Button>
+            </Link>
+          )}
         </div>
 
         <footer className="pt-12 text-sm text-muted-foreground animate-in fade-in duration-1000 delay-500">
-          Developed by Sanjay and Bestin, CSE Mini Project 2025
+          Wah – We Are Here © 2025
         </footer>
       </div>
     </div>

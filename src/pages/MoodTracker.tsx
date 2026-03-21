@@ -3,17 +3,19 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Plus, TrendingUp } from "lucide-react";
+import { ArrowLeft, Plus, TrendingUp, Loader2 } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { format, subDays, startOfDay } from "date-fns";
 import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface MoodEntry {
   id: string;
   mood_value: number;
   mood_emoji: string;
   mood_label: string;
-  note: string;
+  note: string | null;
   created_at: string;
 }
 
@@ -26,50 +28,62 @@ const moods = [
 ];
 
 const MoodTracker = () => {
+  const { user } = useAuth();
   const [selectedMood, setSelectedMood] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const [entries, setEntries] = useState<MoodEntry[]>([]);
   const [isLogging, setIsLogging] = useState(false);
+  const [isLoadingEntries, setIsLoadingEntries] = useState(true);
 
-  // Load entries from localStorage
   useEffect(() => {
-    const stored = localStorage.getItem("wah-mood-entries");
-    if (stored) {
-      setEntries(JSON.parse(stored));
-    }
-  }, []);
+    if (user) fetchEntries();
+  }, [user]);
 
-  // Save entries to localStorage
-  const saveEntries = (newEntries: MoodEntry[]) => {
-    localStorage.setItem("wah-mood-entries", JSON.stringify(newEntries));
-    setEntries(newEntries);
+  const fetchEntries = async () => {
+    setIsLoadingEntries(true);
+    const { data, error } = await supabase
+      .from("moods")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(100);
+
+    if (error) {
+      toast.error("Failed to load mood entries");
+      console.error(error);
+    } else {
+      setEntries(data || []);
+    }
+    setIsLoadingEntries(false);
   };
 
-  const handleLogMood = () => {
+  const handleLogMood = async () => {
     if (selectedMood === null) {
       toast.error("Please select a mood first");
       return;
     }
 
     const mood = moods.find((m) => m.value === selectedMood)!;
-    const newEntry: MoodEntry = {
-      id: crypto.randomUUID(),
+    const { error } = await supabase.from("moods").insert({
       mood_value: mood.value,
       mood_emoji: mood.emoji,
       mood_label: mood.label,
-      note: note,
-      created_at: new Date().toISOString(),
-    };
+      note: note || null,
+      user_id: user!.id,
+    });
 
-    const newEntries = [newEntry, ...entries];
-    saveEntries(newEntries);
+    if (error) {
+      toast.error("Failed to save mood");
+      console.error(error);
+      return;
+    }
+
+    await fetchEntries();
     setSelectedMood(null);
     setNote("");
     setIsLogging(false);
     toast.success("Mood logged! 🌟");
   };
 
-  // Prepare chart data - last 7 days
   const chartData = Array.from({ length: 7 }, (_, i) => {
     const date = subDays(new Date(), 6 - i);
     const dayStart = startOfDay(date);
@@ -77,7 +91,7 @@ const MoodTracker = () => {
       const entryDate = startOfDay(new Date(e.created_at));
       return entryDate.getTime() === dayStart.getTime();
     });
-    
+
     const avgMood = dayEntries.length > 0
       ? dayEntries.reduce((sum, e) => sum + e.mood_value, 0) / dayEntries.length
       : null;
@@ -93,9 +107,16 @@ const MoodTracker = () => {
     (e) => startOfDay(new Date(e.created_at)).getTime() === startOfDay(new Date()).getTime()
   );
 
+  if (isLoadingEntries) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-background to-muted/30">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/30 flex flex-col">
-      {/* Header */}
       <header className="p-4 flex items-center gap-4 border-b border-border/50">
         <Link to="/">
           <Button variant="ghost" size="icon">
@@ -109,22 +130,16 @@ const MoodTracker = () => {
       </header>
 
       <main className="flex-1 p-4 space-y-6 max-w-2xl mx-auto w-full">
-        {/* Today's Mood Card */}
         <Card className="border-2 border-primary/20 shadow-lg">
           <CardHeader className="pb-2">
             <CardTitle className="text-lg flex items-center justify-between">
               <span>How are you feeling today?</span>
-              {todaysEntry && (
-                <span className="text-2xl">{todaysEntry.mood_emoji}</span>
-              )}
+              {todaysEntry && <span className="text-2xl">{todaysEntry.mood_emoji}</span>}
             </CardTitle>
           </CardHeader>
           <CardContent>
             {!isLogging && !todaysEntry ? (
-              <Button 
-                onClick={() => setIsLogging(true)} 
-                className="w-full bg-gradient-to-r from-primary to-secondary"
-              >
+              <Button onClick={() => setIsLogging(true)} className="w-full bg-gradient-to-r from-primary to-secondary">
                 <Plus className="mr-2 h-4 w-4" />
                 Log Today's Mood
               </Button>
@@ -160,11 +175,7 @@ const MoodTracker = () => {
                 <div className="flex gap-2">
                   <Button
                     variant="outline"
-                    onClick={() => {
-                      setIsLogging(false);
-                      setSelectedMood(null);
-                      setNote("");
-                    }}
+                    onClick={() => { setIsLogging(false); setSelectedMood(null); setNote(""); }}
                     className="flex-1"
                   >
                     Cancel
@@ -186,11 +197,7 @@ const MoodTracker = () => {
                 {todaysEntry?.note && (
                   <p className="text-sm text-muted-foreground italic">"{todaysEntry.note}"</p>
                 )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setIsLogging(true)}
-                >
+                <Button variant="outline" size="sm" onClick={() => setIsLogging(true)}>
                   Log Another Entry
                 </Button>
               </div>
@@ -198,7 +205,6 @@ const MoodTracker = () => {
           </CardContent>
         </Card>
 
-        {/* Trend Chart */}
         <Card className="shadow-lg">
           <CardHeader className="pb-2">
             <CardTitle className="text-lg">7-Day Mood Trend</CardTitle>
@@ -209,17 +215,8 @@ const MoodTracker = () => {
                 <ResponsiveContainer width="100%" height="100%">
                   <LineChart data={chartData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                    <XAxis 
-                      dataKey="date" 
-                      tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
-                      stroke="hsl(var(--border))"
-                    />
-                    <YAxis 
-                      domain={[1, 5]} 
-                      ticks={[1, 2, 3, 4, 5]}
-                      tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
-                      stroke="hsl(var(--border))"
-                    />
+                    <XAxis dataKey="date" tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} stroke="hsl(var(--border))" />
+                    <YAxis domain={[1, 5]} ticks={[1, 2, 3, 4, 5]} tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} stroke="hsl(var(--border))" />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: "hsl(var(--popover))",
@@ -236,15 +233,7 @@ const MoodTracker = () => {
                         return item?.fullDate || label;
                       }}
                     />
-                    <Line
-                      type="monotone"
-                      dataKey="mood"
-                      stroke="hsl(var(--primary))"
-                      strokeWidth={3}
-                      dot={{ fill: "hsl(var(--primary))", strokeWidth: 2, r: 4 }}
-                      activeDot={{ r: 6, fill: "hsl(var(--primary))" }}
-                      connectNulls={false}
-                    />
+                    <Line type="monotone" dataKey="mood" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ fill: "hsl(var(--primary))", strokeWidth: 2, r: 4 }} activeDot={{ r: 6, fill: "hsl(var(--primary))" }} connectNulls={false} />
                   </LineChart>
                 </ResponsiveContainer>
               </div>
@@ -256,7 +245,6 @@ const MoodTracker = () => {
           </CardContent>
         </Card>
 
-        {/* Recent Entries */}
         {entries.length > 0 && (
           <Card className="shadow-lg">
             <CardHeader className="pb-2">
@@ -264,10 +252,7 @@ const MoodTracker = () => {
             </CardHeader>
             <CardContent className="space-y-3">
               {entries.slice(0, 5).map((entry) => (
-                <div
-                  key={entry.id}
-                  className="flex items-start gap-3 p-3 rounded-lg bg-muted/50"
-                >
+                <div key={entry.id} className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
                   <span className="text-2xl">{entry.mood_emoji}</span>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
@@ -277,9 +262,7 @@ const MoodTracker = () => {
                       </span>
                     </div>
                     {entry.note && (
-                      <p className="text-sm text-muted-foreground mt-1 truncate">
-                        {entry.note}
-                      </p>
+                      <p className="text-sm text-muted-foreground mt-1 truncate">{entry.note}</p>
                     )}
                   </div>
                 </div>

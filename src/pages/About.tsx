@@ -87,7 +87,7 @@ const About = () => {
         </div>
 
         <footer className="text-center text-sm text-muted-foreground pt-8">
-          Developed by [Your Name], CSE Mini Project 2025
+          Wah – We Are Here © 2025
         </footer>
       </div>
     </div>
