@@ -100,6 +100,174 @@ export type Database = {
         }
         Relationships: []
       }
+      recovery_chat_sessions: {
+        Row: {
+          addiction_type: string
+          created_at: string
+          id: string
+          title: string | null
+          user_id: string
+        }
+        Insert: {
+          addiction_type: string
+          created_at?: string
+          id?: string
+          title?: string | null
+          user_id: string
+        }
+        Update: {
+          addiction_type?: string
+          created_at?: string
+          id?: string
+          title?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      recovery_checkins: {
+        Row: {
+          ai_response: string | null
+          created_at: string
+          feeling: string
+          id: string
+          program_id: string
+          user_id: string
+        }
+        Insert: {
+          ai_response?: string | null
+          created_at?: string
+          feeling: string
+          id?: string
+          program_id: string
+          user_id: string
+        }
+        Update: {
+          ai_response?: string | null
+          created_at?: string
+          feeling?: string
+          id?: string
+          program_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recovery_checkins_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "recovery_programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recovery_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          role: string
+          session_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          role: string
+          session_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          role?: string
+          session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recovery_messages_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "recovery_chat_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recovery_programs: {
+        Row: {
+          addiction_type: string
+          created_at: string
+          current_week: number
+          id: string
+          is_active: boolean
+          last_checkin_date: string | null
+          longest_streak: number
+          start_date: string
+          streak_count: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          addiction_type: string
+          created_at?: string
+          current_week?: number
+          id?: string
+          is_active?: boolean
+          last_checkin_date?: string | null
+          longest_streak?: number
+          start_date?: string
+          streak_count?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          addiction_type?: string
+          created_at?: string
+          current_week?: number
+          id?: string
+          is_active?: boolean
+          last_checkin_date?: string | null
+          longest_streak?: number
+          start_date?: string
+          streak_count?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      recovery_triggers: {
+        Row: {
+          context: string | null
+          created_at: string
+          id: string
+          program_id: string
+          trigger_text: string
+          user_id: string
+        }
+        Insert: {
+          context?: string | null
+          created_at?: string
+          id?: string
+          program_id: string
+          trigger_text: string
+          user_id: string
+        }
+        Update: {
+          context?: string | null
+          created_at?: string
+          id?: string
+          program_id?: string
+          trigger_text?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recovery_triggers_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "recovery_programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       weekly_reports: {
         Row: {
           created_at: string
