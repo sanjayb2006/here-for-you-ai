@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { MessageCircle, TrendingUp, Info, LogIn, LogOut } from "lucide-react";
+import { MessageCircle, TrendingUp, Info, LogIn, LogOut, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -69,6 +69,18 @@ const Home = () => {
               <div>
                 <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">Mood Tracker</h3>
                 <p className="text-sm text-muted-foreground">Track how you feel, see your patterns</p>
+              </div>
+            </div>
+          </Link>
+
+          <Link to="/recovery" className="w-full">
+            <div className="float-card group bg-card/60 backdrop-blur-sm border border-border/50 rounded-2xl p-5 flex items-center gap-4 text-left cursor-pointer">
+              <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-orange-500/80 to-red-500/80 flex items-center justify-center shadow-lg">
+                <Shield className="h-6 w-6 text-primary-foreground" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">Recovery</h3>
+                <p className="text-sm text-muted-foreground">Overcome your habits, one day at a time</p>
               </div>
             </div>
           </Link>
