@@ -1,0 +1,200 @@
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+import AnimatedBackground from "@/components/AnimatedBackground";
+import { addictionConfig, type AddictionType } from "@/lib/recovery-data";
+import StreakCounter from "@/components/recovery/StreakCounter";
+import DailyCheckin from "@/components/recovery/DailyCheckin";
+import TriggerJournal from "@/components/recovery/TriggerJournal";
+import WeeklyProgram from "@/components/recovery/WeeklyProgram";
+import RecoveryChat from "@/components/recovery/RecoveryChat";
+import { Button } from "@/components/ui/button";
+
+interface ProgramData {
+  id: string;
+  streak_count: number;
+  longest_streak: number;
+  current_week: number;
+  last_checkin_date: string | null;
+  start_date: string;
+}
+
+const RecoveryProgram = () => {
+  const { type } = useParams<{ type: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [program, setProgram] = useState<ProgramData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [starting, setStarting] = useState(false);
+
+  const addictionType = type as AddictionType;
+  const config = addictionConfig[addictionType];
+
+  useEffect(() => {
+    if (!user || !config) return;
+    loadProgram();
+  }, [user, type]);
+
+  const loadProgram = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from('recovery_programs')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('addiction_type', addictionType)
+      .eq('is_active', true)
+      .maybeSingle();
+    setProgram(data as ProgramData | null);
+    setLoading(false);
+  };
+
+  const startProgram = async () => {
+    if (!user) return;
+    setStarting(true);
+    try {
+      const { data, error } = await supabase
+        .from('recovery_programs')
+        .insert({
+          user_id: user.id,
+          addiction_type: addictionType,
+        } as any)
+        .select()
+        .single();
+      if (error) throw error;
+      setProgram(data as ProgramData);
+      toast.success("Your recovery journey begins now 💜");
+    } catch (e: any) {
+      if (e?.message?.includes('duplicate')) {
+        toast.error("You already have an active program for this.");
+        loadProgram();
+      } else {
+        toast.error("Something went wrong. Please try again.");
+      }
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const handleRelapse = async () => {
+    if (!program || !user) return;
+    const { error } = await supabase
+      .from('recovery_programs')
+      .update({
+        streak_count: 0,
+        start_date: new Date().toISOString().split('T')[0],
+      } as any)
+      .eq('id', program.id);
+
+    if (!error) {
+      setProgram(prev => prev ? { ...prev, streak_count: 0 } : null);
+      toast.info("That's okay. Every day is a new start. Let's keep going 💜");
+    }
+  };
+
+  const incrementStreak = async () => {
+    if (!program) return;
+    const newStreak = program.streak_count + 1;
+    const newLongest = Math.max(newStreak, program.longest_streak);
+    const newWeek = Math.min(Math.ceil(newStreak / 7), 4);
+    await supabase.from('recovery_programs').update({
+      streak_count: newStreak,
+      longest_streak: newLongest,
+      current_week: Math.max(newWeek, 1),
+    } as any).eq('id', program.id);
+    setProgram(prev => prev ? { ...prev, streak_count: newStreak, longest_streak: newLongest, current_week: Math.max(newWeek, 1) } : null);
+  };
+
+  if (!config) {
+    navigate('/recovery');
+    return null;
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const today = new Date().toISOString().split('T')[0];
+  const alreadyCheckedIn = program?.last_checkin_date === today;
+
+  return (
+    <div className="min-h-screen relative flex flex-col items-center p-6 bg-background page-enter">
+      <AnimatedBackground />
+
+      <div className="relative z-10 max-w-2xl w-full space-y-6">
+        <button
+          onClick={() => navigate("/recovery")}
+          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="h-4 w-4" /> Back to Recovery
+        </button>
+
+        <div className="text-center space-y-2">
+          <span className="text-4xl">{config.emoji}</span>
+          <h1 className={`text-2xl md:text-3xl font-bold ${config.accentText}`}>
+            {config.label} Recovery
+          </h1>
+          <p className="text-muted-foreground text-sm">{config.description}</p>
+        </div>
+
+        {!program ? (
+          <div className="text-center space-y-4 py-8">
+            <p className="text-foreground">Ready to start your journey?</p>
+            <p className="text-sm text-muted-foreground max-w-sm mx-auto">
+              We'll set up a personalized 4-week program with daily tasks, an AI companion, and streak tracking.
+            </p>
+            <Button
+              onClick={startProgram}
+              disabled={starting}
+              className={`bg-gradient-to-r ${config.bgGradient} border ${config.borderColor} hover:opacity-90`}
+            >
+              {starting && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              Start Recovery
+            </Button>
+          </div>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-4">
+              <StreakCounter
+                streak={program.streak_count}
+                longestStreak={program.longest_streak}
+                accentText={config.accentText}
+                onRelapse={handleRelapse}
+              />
+              <DailyCheckin
+                programId={program.id}
+                addictionType={addictionType}
+                accentText={config.accentText}
+                alreadyCheckedIn={!!alreadyCheckedIn}
+                onCheckinComplete={incrementStreak}
+              />
+              <TriggerJournal
+                programId={program.id}
+                accentText={config.accentText}
+              />
+            </div>
+            <div className="space-y-4">
+              <RecoveryChat
+                addictionType={addictionType}
+                accentText={config.accentText}
+                borderColor={config.borderColor}
+              />
+              <WeeklyProgram
+                currentWeek={program.current_week}
+                accentText={config.accentText}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default RecoveryProgram;

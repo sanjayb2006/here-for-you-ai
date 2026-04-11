@@ -1,0 +1,153 @@
+import { useState, useRef, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { Send, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { AddictionType } from "@/lib/recovery-data";
+
+interface Message {
+  role: "user" | "assistant";
+  content: string;
+}
+
+interface RecoveryChatProps {
+  addictionType: AddictionType;
+  accentText: string;
+  borderColor: string;
+}
+
+const RecoveryChat = ({ addictionType, accentText, borderColor }: RecoveryChatProps) => {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { user } = useAuth();
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const sendMessage = async () => {
+    if (!input.trim() || loading || !user) return;
+
+    const userMsg: Message = { role: "user", content: input.trim() };
+    const updatedMessages = [...messages, userMsg];
+    setMessages(updatedMessages);
+    setInput("");
+    setLoading(true);
+
+    try {
+      // Create session on first message
+      let currentSessionId = sessionId;
+      if (!currentSessionId) {
+        const { data: session } = await supabase
+          .from('recovery_chat_sessions')
+          .insert({
+            user_id: user.id,
+            addiction_type: addictionType,
+            title: input.trim().slice(0, 50),
+          } as any)
+          .select()
+          .single();
+        if (session) {
+          currentSessionId = session.id;
+          setSessionId(session.id);
+        }
+      }
+
+      // Save user message
+      if (currentSessionId) {
+        await supabase.from('recovery_messages').insert({
+          session_id: currentSessionId,
+          role: 'user',
+          content: input.trim(),
+        } as any);
+      }
+
+      const { data, error } = await supabase.functions.invoke('recovery-chat', {
+        body: {
+          messages: updatedMessages.map(m => ({ role: m.role, content: m.content })),
+          addictionType,
+        },
+      });
+
+      if (error) throw error;
+
+      const assistantMsg: Message = { role: "assistant", content: data.reply };
+      setMessages(prev => [...prev, assistantMsg]);
+
+      // Save assistant message
+      if (currentSessionId) {
+        await supabase.from('recovery_messages').insert({
+          session_id: currentSessionId,
+          role: 'assistant',
+          content: data.reply,
+        } as any);
+      }
+    } catch {
+      setMessages(prev => [...prev, { role: "assistant", content: "I'm having trouble connecting right now 💜 Please try again." }]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className={`bg-card/60 backdrop-blur-sm border ${borderColor} rounded-2xl flex flex-col h-[400px]`}>
+      <div className="p-4 border-b border-border/30">
+        <h3 className={`font-semibold ${accentText} text-sm`}>Recovery Companion</h3>
+        <p className="text-xs text-muted-foreground">Your safe space to talk</p>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        {messages.length === 0 && (
+          <p className="text-sm text-muted-foreground text-center py-8">
+            Hey, I'm here for you. Say anything — no judgment, ever 💜
+          </p>
+        )}
+        {messages.map((msg, i) => (
+          <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+            <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
+              msg.role === 'user'
+                ? 'bg-primary text-primary-foreground rounded-br-md'
+                : 'bg-muted/40 text-foreground rounded-bl-md'
+            }`}>
+              {msg.content}
+            </div>
+          </div>
+        ))}
+        {loading && (
+          <div className="flex justify-start">
+            <div className="bg-muted/40 rounded-2xl rounded-bl-md px-4 py-3 flex gap-1">
+              <span className="typing-dot" />
+              <span className="typing-dot" style={{ animationDelay: "0.15s" }} />
+              <span className="typing-dot" style={{ animationDelay: "0.3s" }} />
+            </div>
+          </div>
+        )}
+        <div ref={messagesEndRef} />
+      </div>
+
+      <div className="p-3 border-t border-border/30">
+        <form
+          onSubmit={e => { e.preventDefault(); sendMessage(); }}
+          className="flex gap-2"
+        >
+          <Input
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            placeholder="Type your message..."
+            className="bg-background/50 border-border/50 text-sm"
+            disabled={loading}
+          />
+          <Button type="submit" size="icon" disabled={loading || !input.trim()} className="flex-shrink-0">
+            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+          </Button>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default RecoveryChat;
