@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,24 +6,49 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Loader2, Moon, Sunrise, ArrowLeft } from "lucide-react";
+import { Loader2, Moon, Sunrise, ArrowLeft, Eye, EyeOff, Check } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import AnimatedBackground from "@/components/AnimatedBackground";
+
+const getPasswordStrength = (pw: string): { label: string; color: string; width: string } => {
+  if (!pw) return { label: "", color: "", width: "0%" };
+  let score = 0;
+  if (pw.length >= 6) score++;
+  if (pw.length >= 10) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  if (score <= 1) return { label: "Weak", color: "bg-destructive", width: "33%" };
+  if (score <= 3) return { label: "Medium", color: "bg-yellow-500", width: "66%" };
+  return { label: "Strong", color: "bg-green-500", width: "100%" };
+};
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const navigate = useNavigate();
   const { session, loading: authLoading } = useAuth();
+  const emailRef = useRef<HTMLInputElement>(null);
 
-  // Clear password when switching modes
+  const isValidEmail = useMemo(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), [email]);
+  const passwordStrength = useMemo(() => getPasswordStrength(password), [password]);
+
+  // Clear password & errors when switching modes; refocus email
   useEffect(() => {
     setPassword("");
+    setShowPassword(false);
     setErrors({});
+    setTimeout(() => emailRef.current?.focus(), 100);
   }, [isLogin]);
+
+  // Auto-focus email on mount
+  useEffect(() => {
+    emailRef.current?.focus();
+  }, []);
 
   if (authLoading) {
     return (
@@ -41,7 +66,7 @@ const Auth = () => {
     const newErrors: { email?: string; password?: string } = {};
     if (!email.trim()) {
       newErrors.email = "Email is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    } else if (!isValidEmail) {
       newErrors.email = "Please enter a valid email address";
     }
     if (!password) {
@@ -62,7 +87,6 @@ const Auth = () => {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
           if (error.message.includes("Invalid login credentials")) {
-            // Could be wrong password or non-existent email
             toast.error(
               <span>
                 Incorrect email or password.{" "}
@@ -75,12 +99,13 @@ const Auth = () => {
               </span>
             );
           } else {
-            toast.error(error.message);
+            toast.error("Something went wrong. Please check your connection and try again.");
           }
           return;
         }
-        toast.success("Welcome back! 💜");
-        navigate("/");
+        toast.success("Welcome back 🌙 Good to see you again");
+        setTimeout(() => navigate("/"), 1500);
+        return; // keep loading state until redirect
       } else {
         const { error, data } = await supabase.auth.signUp({
           email,
@@ -88,10 +113,13 @@ const Auth = () => {
           options: { emailRedirectTo: window.location.origin },
         });
         if (error) {
-          toast.error(error.message);
+          if (error.message.includes("fetch") || error.message.includes("network")) {
+            toast.error("Something went wrong. Please check your connection and try again.");
+          } else {
+            toast.error(error.message);
+          }
           return;
         }
-        // Supabase returns a user with identities=[] when email already exists (and email confirmations are on)
         if (data.user && data.user.identities && data.user.identities.length === 0) {
           toast.error(
             <span>
@@ -106,10 +134,10 @@ const Auth = () => {
           );
           return;
         }
-        toast.success("Check your email to confirm your account! 📧");
+        toast.success("Welcome to WAH 🌱 Check your email to confirm your account!");
       }
-    } catch (error: any) {
-      toast.error(error.message);
+    } catch {
+      toast.error("Something went wrong. Please check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -120,7 +148,7 @@ const Auth = () => {
     : "Your journey to a healthier mind starts here 🌱";
 
   return (
-    <div className={`min-h-screen relative flex items-center justify-center p-6 bg-background transition-all duration-500 ${isLogin ? '' : ''}`}>
+    <div className="min-h-screen relative flex items-center justify-center p-6 bg-background transition-all duration-500">
       <AnimatedBackground />
 
       {/* Back button */}
@@ -162,37 +190,80 @@ const Auth = () => {
           <CardHeader className="pb-0" />
           <CardContent>
             <form onSubmit={handleSubmit} className="space-y-4">
+              {/* Email */}
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
-                <div className="input-glow rounded-lg">
+                <div className="input-glow rounded-lg relative">
                   <Input
+                    ref={emailRef}
                     id="email"
                     type="email"
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => { setEmail(e.target.value); setErrors(prev => ({ ...prev, email: undefined })); }}
-                    className="border-border/50 bg-background/50"
+                    className="border-border/50 bg-background/50 h-11 pr-9"
                   />
+                  {email && isValidEmail && (
+                    <Check className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-green-500" />
+                  )}
                 </div>
-                {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
+                {errors.email && <p className="text-xs text-destructive font-medium">{errors.email}</p>}
               </div>
+
+              {/* Password */}
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
-                <div className="input-glow rounded-lg">
+                <div className="input-glow rounded-lg relative">
                   <Input
                     id="password"
-                    type="password"
+                    type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     value={password}
                     onChange={(e) => { setPassword(e.target.value); setErrors(prev => ({ ...prev, password: undefined })); }}
-                    className="border-border/50 bg-background/50"
+                    className="border-border/50 bg-background/50 h-11 pr-10"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    tabIndex={-1}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
-                {errors.password && <p className="text-xs text-destructive">{errors.password}</p>}
+                {errors.password && <p className="text-xs text-destructive font-medium">{errors.password}</p>}
+
+                {/* Password strength indicator (Sign Up only) */}
+                {!isLogin && password && (
+                  <div className="space-y-1">
+                    <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-300 ${passwordStrength.color}`}
+                        style={{ width: passwordStrength.width }}
+                      />
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Password strength: <span className="font-medium">{passwordStrength.label}</span>
+                    </p>
+                  </div>
+                )}
+
+                {/* Forgot password (Sign In only) */}
+                {isLogin && (
+                  <button
+                    type="button"
+                    onClick={() => toast.info("Password reset coming soon 🔒")}
+                    className="text-xs text-muted-foreground hover:text-primary transition-colors"
+                  >
+                    Forgot Password?
+                  </button>
+                )}
               </div>
+
               <Button
                 type="submit"
-                className={`w-full font-semibold transition-all duration-500 ${
+                className={`w-full h-11 font-semibold transition-all duration-500 active:scale-[0.98] ${
                   isLogin
                     ? 'bg-gradient-to-r from-secondary to-primary hover:opacity-90'
                     : 'bg-gradient-to-r from-accent to-primary hover:opacity-90'
