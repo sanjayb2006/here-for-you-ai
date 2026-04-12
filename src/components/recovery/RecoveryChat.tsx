@@ -3,7 +3,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Send, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { AddictionType } from "@/lib/recovery-data";
 
 interface Message {
@@ -23,11 +22,22 @@ const RecoveryChat = ({ addictionType, accentText, borderColor }: RecoveryChatPr
   const [loading, setLoading] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const { user } = useAuth();
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
+
+  // Auto-resize textarea
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    const lineHeight = 24;
+    const maxHeight = lineHeight * 4;
+    el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`;
+  }, [input]);
 
   const sendMessage = async () => {
     if (!input.trim() || loading || !user) return;
@@ -39,7 +49,6 @@ const RecoveryChat = ({ addictionType, accentText, borderColor }: RecoveryChatPr
     setLoading(true);
 
     try {
-      // Create session on first message
       let currentSessionId = sessionId;
       if (!currentSessionId) {
         const { data: session } = await supabase
@@ -57,7 +66,6 @@ const RecoveryChat = ({ addictionType, accentText, borderColor }: RecoveryChatPr
         }
       }
 
-      // Save user message
       if (currentSessionId) {
         await supabase.from('recovery_messages').insert({
           session_id: currentSessionId,
@@ -78,7 +86,6 @@ const RecoveryChat = ({ addictionType, accentText, borderColor }: RecoveryChatPr
       const assistantMsg: Message = { role: "assistant", content: data.reply };
       setMessages(prev => [...prev, assistantMsg]);
 
-      // Save assistant message
       if (currentSessionId) {
         await supabase.from('recovery_messages').insert({
           session_id: currentSessionId,
@@ -90,6 +97,13 @@ const RecoveryChat = ({ addictionType, accentText, borderColor }: RecoveryChatPr
       setMessages(prev => [...prev, { role: "assistant", content: "I'm having trouble connecting right now 💜 Please try again." }]);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
     }
   };
 
@@ -108,7 +122,7 @@ const RecoveryChat = ({ addictionType, accentText, borderColor }: RecoveryChatPr
         )}
         {messages.map((msg, i) => (
           <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm ${
+            <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap ${
               msg.role === 'user'
                 ? 'bg-primary text-primary-foreground rounded-br-md'
                 : 'bg-muted/40 text-foreground rounded-bl-md'
@@ -132,14 +146,17 @@ const RecoveryChat = ({ addictionType, accentText, borderColor }: RecoveryChatPr
       <div className="p-3 border-t border-border/30">
         <form
           onSubmit={e => { e.preventDefault(); sendMessage(); }}
-          className="flex gap-2"
+          className="flex gap-2 items-end"
         >
-          <Input
+          <textarea
+            ref={textareaRef}
             value={input}
             onChange={e => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
             placeholder="Type your message..."
-            className="bg-background/50 border-border/50 text-sm"
+            className="flex-1 bg-background/50 border border-border/50 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring min-h-[40px] max-h-[96px] overflow-y-auto"
             disabled={loading}
+            rows={1}
           />
           <Button type="submit" size="icon" disabled={loading || !input.trim()} className="flex-shrink-0">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

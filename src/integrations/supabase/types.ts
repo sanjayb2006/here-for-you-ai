@@ -38,6 +38,36 @@ export type Database = {
         }
         Relationships: []
       }
+      custom_recovery_plans: {
+        Row: {
+          addiction_label: string | null
+          ai_plan: string | null
+          created_at: string
+          description: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          addiction_label?: string | null
+          ai_plan?: string | null
+          created_at?: string
+          description: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          addiction_label?: string | null
+          ai_plan?: string | null
+          created_at?: string
+          description?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       messages: {
         Row: {
           content: string

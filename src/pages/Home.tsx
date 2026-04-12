@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import WeeklyReportCard from "@/components/home/WeeklyReportCard";
+import PersonalInsightCard from "@/components/home/PersonalInsightCard";
 import AnimatedBackground from "@/components/AnimatedBackground";
 
 const getGreeting = () => {
@@ -25,12 +26,10 @@ const Home = () => {
     <div className="min-h-screen relative flex flex-col items-center justify-center p-6 bg-background page-enter">
       <AnimatedBackground />
       <div className="relative z-10 max-w-2xl w-full space-y-8 text-center">
-        {/* Greeting */}
         <p className="text-muted-foreground text-lg animate-in fade-in duration-700">
           {getGreeting()} {user ? "👋" : "✨"}
         </p>
 
-        {/* Title */}
         <div className="space-y-3 animate-in fade-in slide-in-from-bottom-4 duration-1000">
           <h1 className="text-5xl md:text-6xl font-bold bg-gradient-to-r from-primary via-primary-glow to-secondary bg-clip-text text-transparent text-glow">
             Wah
@@ -40,14 +39,13 @@ const Home = () => {
           </p>
         </div>
 
-        {/* Weekly Report */}
         {user && (
-          <div className="max-w-md mx-auto animate-in fade-in slide-in-from-bottom-6 duration-1000 delay-200">
+          <div className="max-w-md mx-auto space-y-4 animate-in fade-in slide-in-from-bottom-6 duration-1000 delay-200">
+            <PersonalInsightCard />
             <WeeklyReportCard />
           </div>
         )}
 
-        {/* Feature Cards */}
         <div className="grid gap-4 max-w-md mx-auto pt-2 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-300">
           <Link to="/chat" className="w-full">
             <div className="float-card group bg-card/60 backdrop-blur-sm border border-border/50 rounded-2xl p-5 flex items-center gap-4 text-left cursor-pointer">
