@@ -10,6 +10,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import CopingRecommendation from "@/components/mood/CopingRecommendation";
+import MoodInsight from "@/components/mood/MoodInsight";
+import WeeklyPatternCard from "@/components/mood/WeeklyPatternCard";
 import AnimatedBackground from "@/components/AnimatedBackground";
 
 interface MoodEntry {
@@ -44,6 +46,7 @@ const MoodTracker = () => {
   const [entries, setEntries] = useState<MoodEntry[]>([]);
   const [isLogging, setIsLogging] = useState(false);
   const [isLoadingEntries, setIsLoadingEntries] = useState(true);
+  const [lastLoggedMood, setLastLoggedMood] = useState<{ label: string; value: number; note: string | null } | null>(null);
 
   useEffect(() => { if (user) fetchEntries(); }, [user]);
 
@@ -62,6 +65,7 @@ const MoodTracker = () => {
       mood_value: mood.value, mood_emoji: mood.emoji, mood_label: mood.label, note: note || null, user_id: user!.id,
     });
     if (error) { toast.error("Failed to save mood"); return; }
+    setLastLoggedMood({ label: mood.label, value: mood.value, note: note || null });
     await fetchEntries();
     setSelectedMood(null);
     setNote("");
@@ -160,6 +164,18 @@ const MoodTracker = () => {
             )}
           </CardContent>
         </Card>
+
+        {/* AI insight after mood log */}
+        {lastLoggedMood && (
+          <MoodInsight
+            moodLabel={lastLoggedMood.label}
+            moodValue={lastLoggedMood.value}
+            note={lastLoggedMood.note}
+          />
+        )}
+
+        {/* Weekly pattern analysis */}
+        <WeeklyPatternCard entries={entries} />
 
         <Card className="shadow-xl bg-card/70 backdrop-blur-sm border-border/50">
           <CardHeader className="pb-2">

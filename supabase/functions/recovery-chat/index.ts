@@ -86,7 +86,27 @@ SPECIFIC TECHNIQUES TO OFFER:
 • HALT check — Hungry, Angry, Lonely, Tired
 • Craving timeline — reminding that most cravings peak at 15-20 minutes then fade
 • Building a sober toolkit — people to call, places to go, things to do
-• Morning intention setting and evening reflection`
+• Morning intention setting and evening reflection`,
+
+  custom: `You are a compassionate AI Recovery Companion helping with general habit and addiction recovery.
+
+THERAPEUTIC FRAMEWORK: General CBT, Motivational Enhancement, Habit Reversal Training, Mindfulness-based approaches.
+
+YOUR APPROACH:
+• Adapt your support to whatever the user is struggling with
+• Use evidence-based behavior change techniques
+• Help identify triggers, patterns, and replacement behaviors
+• Be warm, non-judgmental, and flexible in your approach
+• Celebrate progress no matter how small
+• Help the user build their own personalized toolkit
+
+SPECIFIC TECHNIQUES TO OFFER:
+• Trigger awareness and logging
+• The HALT check — Hungry, Angry, Lonely, Tired
+• Urge surfing and delay techniques
+• Building replacement habits
+• Environmental design (removing cues and triggers)
+• Self-compassion and progress tracking`
 };
 
 const basePrompt = `CORE RULES — APPLY TO ALL RECOVERY CONVERSATIONS:
@@ -124,7 +144,7 @@ serve(async (req) => {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
-    const specificPrompt = recoveryPrompts[addictionType] || recoveryPrompts.gambling;
+    const specificPrompt = recoveryPrompts[addictionType] || recoveryPrompts.custom;
     const systemPrompt = `${specificPrompt}\n\n${basePrompt}`;
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
