@@ -1,7 +1,8 @@
-export type AddictionType = 'gambling' | 'social_media' | 'pornography' | 'substances';
+export type AddictionType = 'gambling' | 'social_media' | 'pornography' | 'substances' | 'custom';
 
-export const addictionConfig: Record<AddictionType, {
+export const addictionConfig: Record<Exclude<AddictionType, 'custom'>, {
   label: string;
+  cardLabel: string;
   emoji: string;
   description: string;
   color: string;
@@ -11,6 +12,7 @@ export const addictionConfig: Record<AddictionType, {
 }> = {
   gambling: {
     label: 'Gambling',
+    cardLabel: 'I want to stop gambling',
     emoji: '🎰',
     description: 'Break the cycle of chasing losses',
     color: 'from-red-900/40 to-red-800/20',
@@ -20,6 +22,7 @@ export const addictionConfig: Record<AddictionType, {
   },
   social_media: {
     label: 'Social Media & Phone',
+    cardLabel: "I'm spending too much time on my phone or social media",
     emoji: '📱',
     description: 'Reclaim your time and attention',
     color: 'from-blue-900/40 to-blue-800/20',
@@ -29,6 +32,7 @@ export const addictionConfig: Record<AddictionType, {
   },
   pornography: {
     label: 'Pornography',
+    cardLabel: 'I want to overcome pornography',
     emoji: '🔞',
     description: 'Rebuild healthy relationships and self-image',
     color: 'from-pink-900/40 to-rose-800/20',
@@ -38,6 +42,7 @@ export const addictionConfig: Record<AddictionType, {
   },
   substances: {
     label: 'Substances',
+    cardLabel: "I'm struggling with alcohol, smoking or substances",
     emoji: '🚬',
     description: 'Alcohol, smoking, or drugs — we\'re here',
     color: 'from-emerald-900/40 to-green-800/20',
@@ -59,57 +64,283 @@ export const getMilestoneMessage = (days: number): string | null => {
   return null;
 };
 
-export const weeklyProgram = [
-  {
-    week: 1,
-    title: "Awareness & Acknowledgment",
-    tasks: [
-      "Write down why you want to change (5 min)",
-      "Notice your triggers today without acting — just observe",
-      "Share one honest feeling in your recovery chat",
-      "List 3 things you'd gain from recovery",
-      "Do a 5-minute guided breathing exercise",
-      "Write a letter to your future self",
-      "Reflect: What's one thing you're proud of this week?",
-    ],
-  },
-  {
-    week: 2,
-    title: "Identifying Triggers",
-    tasks: [
-      "Log every urge in your trigger journal today",
-      "Identify your top 3 triggers",
-      "Create a 'when urge hits' action plan",
-      "Practice the HALT check (Hungry, Angry, Lonely, Tired)",
-      "Find one healthy replacement activity",
-      "Talk to your AI companion about a difficult moment",
-      "Weekly reflection: What patterns do you see?",
-    ],
-  },
-  {
-    week: 3,
-    title: "Building Replacement Habits",
-    tasks: [
-      "Try your replacement activity when an urge hits",
-      "Set up your environment for success (remove triggers)",
-      "Practice urge surfing for 10 minutes",
-      "Connect with someone you trust about your journey",
-      "Journal about how you feel compared to Week 1",
-      "Celebrate your progress — do something kind for yourself",
-      "Plan your strategy for a high-risk situation",
-    ],
-  },
-  {
-    week: 4,
-    title: "Strengthening Your Why",
-    tasks: [
-      "Revisit your 'why' from Week 1 — has it evolved?",
-      "Write about who you're becoming through this process",
-      "Help someone else (even a small act of kindness)",
-      "Practice gratitude — list 5 things you're thankful for",
-      "Set a goal for next month",
-      "Share your 4-week milestone with your AI companion",
-      "Write a commitment letter to yourself for the road ahead",
-    ],
-  },
-];
+// Addiction-specific weekly programs
+export const weeklyProgramsByType: Record<string, {
+  week: number;
+  title: string;
+  tasks: string[];
+}[]> = {
+  gambling: [
+    {
+      week: 1,
+      title: "Awareness & the Gambling Lie",
+      tasks: [
+        "Write down 3 times gambling hurt you financially or emotionally (5 min)",
+        "Notice every urge today without acting — just observe and note when it hits",
+        "Learn about the 'gambler's fallacy' — past losses don't make a win more likely",
+        "Calculate how much money you've spent gambling in the last month",
+        "Practice 'delay and distract' — wait 30 min before any urge-driven action",
+        "Write a letter to your future self about why you're quitting",
+        "Reflect: What situations trigger your urge to gamble?",
+      ],
+    },
+    {
+      week: 2,
+      title: "Identifying Triggers & Financial Awareness",
+      tasks: [
+        "Log every urge today — note time, place, emotion, and intensity (1-10)",
+        "Identify your top 3 gambling triggers (payday, boredom, sports events?)",
+        "Create your 'when urge hits' action plan with 3 specific alternatives",
+        "Block all gambling apps and websites from your devices",
+        "Practice urge surfing: sit with the craving for 15 min, notice it peak and fade",
+        "Talk to your AI companion about a moment you almost gave in",
+        "Weekly reflection: How much money did you save this week by not gambling?",
+      ],
+    },
+    {
+      week: 3,
+      title: "Building Alternatives & Cognitive Restructuring",
+      tasks: [
+        "Replace gambling time with a new activity today (exercise, cooking, reading)",
+        "Challenge the 'illusion of control' — write 3 reasons why gambling outcomes are random",
+        "Practice the 'play the tape forward' technique when an urge hits",
+        "Set up a separate savings account and transfer what you'd have gambled",
+        "Journal: What emotional need was gambling filling? How can you meet it healthily?",
+        "Celebrate your progress — do something kind for yourself (non-gambling reward)",
+        "Plan your strategy for an upcoming high-risk situation (big game, payday)",
+      ],
+    },
+    {
+      week: 4,
+      title: "Strengthening Your Recovery Identity",
+      tasks: [
+        "Revisit your 'why' from Week 1 — has your motivation deepened?",
+        "Write about who you're becoming without gambling in your life",
+        "Help someone else today — even a small act of kindness builds new identity",
+        "Practice gratitude: list 5 things you have that gambling can't give you",
+        "Set a financial goal for next month with the money you're saving",
+        "Share your 4-week milestone with your AI companion",
+        "Write a commitment letter for the road ahead — include your triggers and your plan",
+      ],
+    },
+  ],
+  social_media: [
+    {
+      week: 1,
+      title: "Awareness & Screen Time Reality Check",
+      tasks: [
+        "Check your phone's screen time report and write down total daily usage (5 min)",
+        "Notice every time you pick up your phone today — just observe, don't judge",
+        "Learn how dopamine loops work in social media (your AI companion can explain)",
+        "List 3 things you'd do with an extra hour each day if you weren't scrolling",
+        "Try the 'phone pickup pause' — 3 deep breaths before unlocking your phone",
+        "Set your phone to grayscale mode for the rest of today",
+        "Reflect: What emotions drive you to open social media? (boredom, loneliness, FOMO?)",
+      ],
+    },
+    {
+      week: 2,
+      title: "Understanding Your Digital Triggers",
+      tasks: [
+        "Log every phone pickup today — time, trigger emotion, and what you opened",
+        "Identify your top 3 phone/social media triggers",
+        "Set app time limits on your 2 most-used social apps",
+        "Create phone-free zones: meals and bedroom are now off-limits",
+        "Replace one scroll session with a 10-minute walk or reading",
+        "Talk to your AI companion about FOMO and what you're actually missing",
+        "Weekly reflection: How many hours did you reduce compared to Week 1?",
+      ],
+    },
+    {
+      week: 3,
+      title: "Building Attention Restoration Habits",
+      tasks: [
+        "Practice 20 minutes of single-tasking today — no phone, no tabs, one activity",
+        "Try a nature walk without your phone (or with it on airplane mode)",
+        "Set specific 'check-in times' for social media instead of constant access",
+        "Unfollow 10 accounts that make you feel worse about yourself",
+        "Journal: How has your attention and focus changed since Week 1?",
+        "Do a creative activity for 30 min — drawing, writing, cooking, music",
+        "Establish an evening phone-free ritual (last hour before bed, no screens)",
+      ],
+    },
+    {
+      week: 4,
+      title: "Mindful Digital Life Design",
+      tasks: [
+        "Revisit your screen time goal from Week 1 — how close are you?",
+        "Write about how your real-life relationships have changed this month",
+        "Curate your feeds intentionally — keep only what adds genuine value",
+        "Practice gratitude for 3 real-world experiences you had this week",
+        "Set a sustainable daily screen time target for next month",
+        "Share your progress with your AI companion — celebrate the wins",
+        "Write your personal 'digital wellness' guidelines for the future",
+      ],
+    },
+  ],
+  pornography: [
+    {
+      week: 1,
+      title: "Radical Acceptance & Self-Compassion",
+      tasks: [
+        "Write yourself a compassionate letter: 'This doesn't define who I am' (5 min)",
+        "Learn about how pornography affects dopamine pathways (your AI companion can explain gently)",
+        "Notice urges today without shame — just observe them like clouds passing",
+        "Practice the difference between shame ('I am bad') and guilt ('I did something I don't want to')",
+        "Do the HALT check — am I Hungry, Angry, Lonely, or Tired?",
+        "Journal about what you're really seeking (connection, comfort, escape?)",
+        "Reflect: When did this habit start? What was happening in your life then?",
+      ],
+    },
+    {
+      week: 2,
+      title: "Identifying Patterns & Triggers",
+      tasks: [
+        "Log every urge today — time, emotion, situation (no judgment, just data)",
+        "Identify your top 3 triggers (stress, loneliness, boredom, late nights?)",
+        "Remove easy access: install content blockers on all devices",
+        "Create your 'when urge hits' action plan — 3 things to do instead",
+        "Practice urge surfing: ride the wave for 15 min, notice it peak and fade",
+        "Talk to your AI companion about a difficult moment — safely and judgment-free",
+        "Weekly reflection: What patterns are you seeing? When are you most vulnerable?",
+      ],
+    },
+    {
+      week: 3,
+      title: "Dopamine Detox & Healthy Rewards",
+      tasks: [
+        "Try a 'dopamine detox day' — engage only in naturally rewarding activities",
+        "Exercise for at least 20 minutes — this naturally restores dopamine balance",
+        "Journal: How is your self-image changing as you build this new habit?",
+        "Practice self-compassion meditation for 10 minutes",
+        "Connect with someone you trust today — even a casual conversation helps",
+        "Do something that makes you feel proud of yourself (cook, create, clean, learn)",
+        "Plan for your most vulnerable time this week — what will you do instead?",
+      ],
+    },
+    {
+      week: 4,
+      title: "Building Your New Identity",
+      tasks: [
+        "Revisit your compassionate letter from Week 1 — write an updated version",
+        "Write about the person you're becoming through this process",
+        "Practice seeing yourself as someone who has overcome, not someone who is broken",
+        "List 5 things about yourself that have nothing to do with this struggle",
+        "Set intentions for next month — what kind of person do you want to be?",
+        "Share your 4-week milestone with your AI companion — you deserve to celebrate",
+        "Write a self-forgiveness letter and read it aloud to yourself",
+      ],
+    },
+  ],
+  substances: [
+    {
+      week: 1,
+      title: "Honest Assessment & Motivation Building",
+      tasks: [
+        "Write an honest assessment: how has substance use affected your life? (5 min)",
+        "Learn about the craving timeline — most cravings peak at 15-20 min then fade",
+        "Notice every craving today without acting — just observe and rate intensity (1-10)",
+        "List 3 people or things you'd show up better for without this substance",
+        "Practice 'play the tape forward' — imagine how you'll feel tomorrow if you use vs. don't",
+        "Build your sober toolkit: 3 people to call, 3 places to go, 3 things to do",
+        "Reflect: What are your reasons for change? Write your personal motivation statement",
+      ],
+    },
+    {
+      week: 2,
+      title: "Triggers, Cravings & Harm Reduction",
+      tasks: [
+        "Log every craving today — time, trigger, intensity, what you did about it",
+        "Identify your top 3 triggers (stress, social situations, boredom, certain people?)",
+        "Practice the HALT check — am I Hungry, Angry, Lonely, or Tired?",
+        "Remove substances and paraphernalia from your immediate environment",
+        "Create a crisis plan: what will you do in your most vulnerable moment?",
+        "Talk to your AI companion about the hardest part of this journey so far",
+        "Weekly reflection: What worked this week? What was hardest?",
+      ],
+    },
+    {
+      week: 3,
+      title: "Building a Recovery Lifestyle",
+      tasks: [
+        "Replace one time slot you'd normally use substances with a healthy activity",
+        "Exercise for at least 20 minutes — it naturally helps regulate mood and cravings",
+        "Practice the 'bookend' technique — set an intention in the morning, reflect at night",
+        "Connect with someone supportive today — isolation is fuel for addiction",
+        "Journal: How do you feel physically and mentally compared to Week 1?",
+        "Try a new hobby or revisit something you enjoyed before substances took over",
+        "Plan your strategy for a social situation where substances will be present",
+      ],
+    },
+    {
+      week: 4,
+      title: "Relapse Prevention & Long-Term Vision",
+      tasks: [
+        "Revisit your motivation statement from Week 1 — has it grown stronger?",
+        "Identify your top 3 warning signs that a relapse might be approaching",
+        "Write your relapse prevention plan: triggers, early signs, and action steps",
+        "Practice gratitude: list 5 positive changes since you started this journey",
+        "Set a health or life goal for next month that sobriety makes possible",
+        "Share your 4-week milestone with your AI companion — this is real progress",
+        "Write a letter to yourself for a hard day — something you can read when tempted",
+      ],
+    },
+  ],
+  custom: [
+    {
+      week: 1,
+      title: "Awareness & Acknowledgment",
+      tasks: [
+        "Write down why you want to change this habit and what it's costing you (5 min)",
+        "Notice your urges and triggers today without acting — just observe",
+        "Share one honest feeling about your struggle in your recovery chat",
+        "List 3 things you'd gain from breaking this habit",
+        "Do a 5-minute guided breathing exercise when an urge hits",
+        "Write a letter to your future self about the person you want to become",
+        "Reflect: What's one thing you're proud of this week?",
+      ],
+    },
+    {
+      week: 2,
+      title: "Identifying Triggers",
+      tasks: [
+        "Log every urge in your trigger journal today — time, emotion, situation",
+        "Identify your top 3 triggers for this habit",
+        "Create a 'when urge hits' action plan with 3 alternatives",
+        "Practice the HALT check (Hungry, Angry, Lonely, Tired)",
+        "Find one healthy replacement activity you actually enjoy",
+        "Talk to your AI companion about a difficult moment",
+        "Weekly reflection: What patterns do you see?",
+      ],
+    },
+    {
+      week: 3,
+      title: "Building Replacement Habits",
+      tasks: [
+        "Try your replacement activity when an urge hits today",
+        "Set up your environment for success (remove triggers and cues)",
+        "Practice urge surfing for 10 minutes — ride the wave without acting",
+        "Connect with someone you trust about your journey",
+        "Journal about how you feel compared to Week 1",
+        "Celebrate your progress — do something kind for yourself",
+        "Plan your strategy for a high-risk situation coming up",
+      ],
+    },
+    {
+      week: 4,
+      title: "Strengthening Your Why",
+      tasks: [
+        "Revisit your 'why' from Week 1 — has it evolved?",
+        "Write about who you're becoming through this process",
+        "Help someone else (even a small act of kindness)",
+        "Practice gratitude — list 5 things you're thankful for",
+        "Set a goal for next month related to your recovery",
+        "Share your 4-week milestone with your AI companion",
+        "Write a commitment letter to yourself for the road ahead",
+      ],
+    },
+  ],
+};
+
+// Keep backward compat
+export const weeklyProgram = weeklyProgramsByType.custom;

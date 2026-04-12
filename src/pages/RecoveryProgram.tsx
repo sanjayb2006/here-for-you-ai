@@ -22,6 +22,16 @@ interface ProgramData {
   start_date: string;
 }
 
+const customConfig = {
+  label: 'My Recovery',
+  emoji: '🤝',
+  description: 'Your personalized recovery journey',
+  color: 'from-purple-900/40 to-indigo-800/20',
+  bgGradient: 'from-purple-500/20 to-indigo-900/10',
+  borderColor: 'border-purple-500/30',
+  accentText: 'text-purple-400',
+};
+
 const RecoveryProgram = () => {
   const { type } = useParams<{ type: string }>();
   const navigate = useNavigate();
@@ -31,7 +41,7 @@ const RecoveryProgram = () => {
   const [starting, setStarting] = useState(false);
 
   const addictionType = type as AddictionType;
-  const config = addictionConfig[addictionType];
+  const config = addictionType === 'custom' ? customConfig : addictionConfig[addictionType as Exclude<AddictionType, 'custom'>];
 
   useEffect(() => {
     if (!user || !config) return;
@@ -89,7 +99,7 @@ const RecoveryProgram = () => {
       .eq('id', program.id);
 
     if (!error) {
-      setProgram(prev => prev ? { ...prev, streak_count: 0 } : null);
+      setProgram(prev => prev ? { ...prev, streak_count: 0, start_date: new Date().toISOString().split('T')[0] } : null);
       toast.info("That's okay. Every day is a new start. Let's keep going 💜");
     }
   };
@@ -188,6 +198,8 @@ const RecoveryProgram = () => {
               <WeeklyProgram
                 currentWeek={program.current_week}
                 accentText={config.accentText}
+                addictionType={addictionType}
+                startDate={program.start_date}
               />
             </div>
           </div>
