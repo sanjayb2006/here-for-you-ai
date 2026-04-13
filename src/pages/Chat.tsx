@@ -42,9 +42,28 @@ const botConfig = {
 
 const Chat = () => {
   const { user } = useAuth();
-  const [botType, setBotType] = useState<BotType>("friend");
+  const { onboarding } = useOnboarding();
+
+  const getInitialPersona = (): BotType => {
+    if (onboarding?.chosen_persona && onboarding.chosen_persona in botConfig) {
+      return onboarding.chosen_persona as BotType;
+    }
+    return "friend";
+  };
+
+  const getInitialGreeting = (type: BotType): string => {
+    if (onboarding?.current_feeling) {
+      const feeling = onboarding.current_feeling.toLowerCase();
+      const name = botConfig[type].name;
+      return `Hey, I heard you're feeling ${feeling} today. I'm ${name} — I'm here for you. Want to talk about what's going on? 💜`;
+    }
+    return botConfig[type].greeting;
+  };
+
+  const initialPersona = getInitialPersona();
+  const [botType, setBotType] = useState<BotType>(initialPersona);
   const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: botConfig.friend.greeting },
+    { role: "assistant", content: getInitialGreeting(initialPersona) },
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
