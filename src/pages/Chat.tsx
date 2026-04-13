@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import ChatHistory from "@/components/chat/ChatHistory";
 import AnimatedBackground from "@/components/AnimatedBackground";
+import { useOnboarding } from "@/hooks/useOnboarding";
 
 type Message = { role: "user" | "assistant"; content: string };
 type BotType = "friend" | "parent" | "therapist";
