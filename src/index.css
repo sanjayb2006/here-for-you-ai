@@ -197,8 +197,17 @@
   transform: translateY(-4px);
   box-shadow: 0 12px 40px hsl(262 60% 65% / 0.2);
 }
+.float-card:active {
+  transform: translateY(-1px) scale(0.98);
+}
 
 /* Mood background transitions */
 .mood-bg-transition {
   transition: background-color 0.5s ease;
+}
+
+/* Button active state */
+button:active:not(:disabled) {
+  transform: scale(0.97);
+  transition: transform 0.1s ease;
 }
