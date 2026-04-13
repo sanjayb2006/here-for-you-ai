@@ -8,7 +8,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import ChatHistory from "@/components/chat/ChatHistory";
 import AnimatedBackground from "@/components/AnimatedBackground";
-import { useOnboarding } from "@/hooks/useOnboarding";
 
 type Message = { role: "user" | "assistant"; content: string };
 type BotType = "friend" | "parent" | "therapist";
@@ -42,28 +41,9 @@ const botConfig = {
 
 const Chat = () => {
   const { user } = useAuth();
-  const { onboarding } = useOnboarding();
-
-  const getInitialPersona = (): BotType => {
-    if (onboarding?.chosen_persona && onboarding.chosen_persona in botConfig) {
-      return onboarding.chosen_persona as BotType;
-    }
-    return "friend";
-  };
-
-  const getInitialGreeting = (type: BotType): string => {
-    if (onboarding?.current_feeling) {
-      const feeling = onboarding.current_feeling.toLowerCase();
-      const name = botConfig[type].name;
-      return `Hey, I heard you're feeling ${feeling} today. I'm ${name} — I'm here for you. Want to talk about what's going on? 💜`;
-    }
-    return botConfig[type].greeting;
-  };
-
-  const initialPersona = getInitialPersona();
-  const [botType, setBotType] = useState<BotType>(initialPersona);
+  const [botType, setBotType] = useState<BotType>("friend");
   const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: getInitialGreeting(initialPersona) },
+    { role: "assistant", content: botConfig.friend.greeting },
   ]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);

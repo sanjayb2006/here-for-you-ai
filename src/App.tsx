@@ -13,7 +13,6 @@ import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import Recovery from "./pages/Recovery";
 import RecoveryProgram from "./pages/RecoveryProgram";
-import Onboarding from "./pages/Onboarding";
 
 const queryClient = new QueryClient();
 
@@ -27,7 +26,6 @@ const App = () => (
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/auth" element={<Auth />} />
-            <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
             <Route path="/chat" element={<ProtectedRoute><Chat /></ProtectedRoute>} />
             <Route path="/about" element={<About />} />
             <Route path="/mood" element={<ProtectedRoute><MoodTracker /></ProtectedRoute>} />
