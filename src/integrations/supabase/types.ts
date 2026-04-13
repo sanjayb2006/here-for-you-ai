@@ -298,6 +298,39 @@ export type Database = {
           },
         ]
       }
+      user_onboarding: {
+        Row: {
+          chosen_persona: string | null
+          completed: boolean
+          created_at: string
+          current_feeling: string | null
+          id: string
+          primary_need: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          chosen_persona?: string | null
+          completed?: boolean
+          created_at?: string
+          current_feeling?: string | null
+          id?: string
+          primary_need?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          chosen_persona?: string | null
+          completed?: boolean
+          created_at?: string
+          current_feeling?: string | null
+          id?: string
+          primary_need?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       weekly_reports: {
         Row: {
           created_at: string
