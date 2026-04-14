@@ -1,11 +1,15 @@
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { MessageCircle, TrendingUp, Info, LogIn, LogOut, Shield } from "lucide-react";
+import { MessageCircle, TrendingUp, Info, LogIn, LogOut, Shield, User, BookOpen, Wind } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import WeeklyReportCard from "@/components/home/WeeklyReportCard";
 import PersonalInsightCard from "@/components/home/PersonalInsightCard";
 import AnimatedBackground from "@/components/AnimatedBackground";
+import OnboardingFlow from "@/components/onboarding/OnboardingFlow";
+import DailyReminderBanner from "@/components/home/DailyReminderBanner";
 
 const getGreeting = () => {
   const h = new Date().getHours();
@@ -16,15 +20,66 @@ const getGreeting = () => {
 
 const Home = () => {
   const { user, signOut } = useAuth();
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [checkingOnboarding, setCheckingOnboarding] = useState(true);
+
+  useEffect(() => {
+    if (!user) {
+      setCheckingOnboarding(false);
+      return;
+    }
+    // Check if onboarding is completed
+    supabase
+      .from("user_onboarding")
+      .select("completed")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!data || !data.completed) {
+          setShowOnboarding(true);
+        }
+        setCheckingOnboarding(false);
+      });
+  }, [user]);
 
   const handleSignOut = async () => {
     await signOut();
     toast.success("Signed out successfully");
   };
 
+  if (user && checkingOnboarding) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (user && showOnboarding) {
+    return <OnboardingFlow onComplete={() => setShowOnboarding(false)} />;
+  }
+
+  const navCards = [
+    { to: "/chat", icon: MessageCircle, gradient: "from-primary to-secondary", title: "Start Chatting", desc: "Talk to your AI companion anytime" },
+    { to: "/mood", icon: TrendingUp, gradient: "from-accent to-primary", title: "Mood Tracker", desc: "Track how you feel, see your patterns" },
+    { to: "/recovery", icon: Shield, gradient: "from-orange-500/80 to-red-500/80", title: "Recovery", desc: "Overcome your habits, one day at a time" },
+    { to: "/journal", icon: BookOpen, gradient: "from-emerald-500/80 to-teal-500/80", title: "Journal", desc: "Write freely in your private space" },
+    { to: "/breathing", icon: Wind, gradient: "from-sky-500/80 to-blue-500/80", title: "Breathing", desc: "Calm your mind with guided exercises" },
+  ];
+
   return (
     <div className="min-h-screen relative flex flex-col items-center justify-center p-6 bg-background page-enter">
       <AnimatedBackground />
+
+      {/* Profile icon */}
+      {user && (
+        <Link to="/profile" className="absolute top-5 right-5 z-20">
+          <div className="w-10 h-10 rounded-full bg-card/70 backdrop-blur-sm border border-border/50 flex items-center justify-center hover:bg-card transition-colors shadow-md">
+            <User className="h-5 w-5 text-muted-foreground" />
+          </div>
+        </Link>
+      )}
+
       <div className="relative z-10 max-w-2xl w-full space-y-8 text-center">
         <p className="text-muted-foreground text-lg animate-in fade-in duration-700">
           {getGreeting()} {user ? "👋" : "✨"}
@@ -41,47 +96,26 @@ const Home = () => {
 
         {user && (
           <div className="max-w-md mx-auto space-y-4 animate-in fade-in slide-in-from-bottom-6 duration-1000 delay-200">
+            <DailyReminderBanner />
             <PersonalInsightCard />
             <WeeklyReportCard />
           </div>
         )}
 
         <div className="grid gap-4 max-w-md mx-auto pt-2 animate-in fade-in slide-in-from-bottom-8 duration-1000 delay-300">
-          <Link to="/chat" className="w-full">
-            <div className="float-card group bg-card/60 backdrop-blur-sm border border-border/50 rounded-2xl p-5 flex items-center gap-4 text-left cursor-pointer">
-              <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg">
-                <MessageCircle className="h-6 w-6 text-primary-foreground" />
+          {navCards.map((card) => (
+            <Link key={card.to} to={card.to} className="w-full">
+              <div className="float-card group bg-card/60 backdrop-blur-sm border border-border/50 rounded-2xl p-5 flex items-center gap-4 text-left cursor-pointer">
+                <div className={`flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br ${card.gradient} flex items-center justify-center shadow-lg`}>
+                  <card.icon className="h-6 w-6 text-primary-foreground" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">{card.title}</h3>
+                  <p className="text-sm text-muted-foreground">{card.desc}</p>
+                </div>
               </div>
-              <div>
-                <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">Start Chatting</h3>
-                <p className="text-sm text-muted-foreground">Talk to your AI companion anytime</p>
-              </div>
-            </div>
-          </Link>
-
-          <Link to="/mood" className="w-full">
-            <div className="float-card group bg-card/60 backdrop-blur-sm border border-border/50 rounded-2xl p-5 flex items-center gap-4 text-left cursor-pointer">
-              <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-accent to-primary flex items-center justify-center shadow-lg">
-                <TrendingUp className="h-6 w-6 text-accent-foreground" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">Mood Tracker</h3>
-                <p className="text-sm text-muted-foreground">Track how you feel, see your patterns</p>
-              </div>
-            </div>
-          </Link>
-
-          <Link to="/recovery" className="w-full">
-            <div className="float-card group bg-card/60 backdrop-blur-sm border border-border/50 rounded-2xl p-5 flex items-center gap-4 text-left cursor-pointer">
-              <div className="flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br from-orange-500/80 to-red-500/80 flex items-center justify-center shadow-lg">
-                <Shield className="h-6 w-6 text-primary-foreground" />
-              </div>
-              <div>
-                <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">Recovery</h3>
-                <p className="text-sm text-muted-foreground">Overcome your habits, one day at a time</p>
-              </div>
-            </div>
-          </Link>
+            </Link>
+          ))}
 
           <Link to="/about" className="w-full">
             <div className="flex items-center justify-center gap-2 py-3 text-muted-foreground hover:text-primary transition-colors text-sm">
@@ -94,14 +128,14 @@ const Home = () => {
             <Button
               variant="ghost"
               onClick={handleSignOut}
-              className="text-muted-foreground hover:text-destructive transition-all"
+              className="text-muted-foreground hover:text-destructive transition-all active:scale-[0.97]"
             >
               <LogOut className="mr-2 h-4 w-4" />
               Sign Out
             </Button>
           ) : (
             <Link to="/auth">
-              <Button variant="ghost" className="text-muted-foreground hover:text-primary transition-all">
+              <Button variant="ghost" className="text-muted-foreground hover:text-primary transition-all active:scale-[0.97]">
                 <LogIn className="mr-2 h-4 w-4" />
                 Sign In
               </Button>

@@ -13,6 +13,9 @@ import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 import Recovery from "./pages/Recovery";
 import RecoveryProgram from "./pages/RecoveryProgram";
+import Profile from "./pages/Profile";
+import Journal from "./pages/Journal";
+import Breathing from "./pages/Breathing";
 
 const queryClient = new QueryClient();
 
@@ -31,6 +34,9 @@ const App = () => (
             <Route path="/mood" element={<ProtectedRoute><MoodTracker /></ProtectedRoute>} />
             <Route path="/recovery" element={<ProtectedRoute><Recovery /></ProtectedRoute>} />
             <Route path="/recovery/:type" element={<ProtectedRoute><RecoveryProgram /></ProtectedRoute>} />
+            <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+            <Route path="/journal" element={<ProtectedRoute><Journal /></ProtectedRoute>} />
+            <Route path="/breathing" element={<Breathing />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

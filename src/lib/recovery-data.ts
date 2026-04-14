@@ -64,7 +64,122 @@ export const getMilestoneMessage = (days: number): string | null => {
   return null;
 };
 
-// Addiction-specific weekly programs
+// Daily motivational quotes per addiction type
+export const motivationalQuotes: Record<string, string[]> = {
+  gambling: [
+    "The only sure bet is the one you don't make. Your future self is counting on you.",
+    "You can't win back what you lost, but you can save everything you have left.",
+    "Luck is not a strategy. Your discipline today is your fortune tomorrow.",
+    "Every dollar saved is a victory. Every urge resisted is strength proven.",
+    "The house always wins — but so do you, when you walk away.",
+    "Recovery isn't about willpower. It's about building a life you don't need to escape from.",
+    "The rush fades. The debt stays. Choose the life that lasts.",
+  ],
+  social_media: [
+    "Your real life is more beautiful than any feed. Look up.",
+    "Attention is your most precious resource. Guard it fiercely.",
+    "The people who matter most are the ones you can see without a screen.",
+    "You don't need to document it for it to count.",
+    "Comparison is the thief of joy. Your journey is yours alone.",
+    "One hour of real connection is worth more than a thousand likes.",
+    "The best things in life aren't on your phone.",
+  ],
+  pornography: [
+    "You are so much more than this struggle. Every day, you're proving that.",
+    "Healing isn't linear. What matters is that you keep showing up.",
+    "Shame keeps you stuck. Self-compassion sets you free.",
+    "You deserve real connection, real intimacy. Keep reaching for it.",
+    "The urge is temporary. The person you're becoming is permanent.",
+    "There is no shame in struggling. There is only courage in trying.",
+    "You're not broken. You're human. And you're getting stronger.",
+  ],
+  substances: [
+    "One day at a time. That's all you ever need to do.",
+    "Sobriety isn't a sacrifice. It's the best decision you'll ever make.",
+    "You don't have to see the whole staircase. Just take the next step.",
+    "The chains of habit are too light to be felt until they're too heavy to be broken. You're breaking them.",
+    "Recovery is not about what you give up. It's about what you gain.",
+    "Every morning sober is a morning won.",
+    "You are worth more than any substance could ever make you feel.",
+  ],
+  custom: [
+    "Change is uncomfortable. That discomfort means you're growing.",
+    "Every habit was learned. Every habit can be unlearned.",
+    "You've survived 100% of your hardest days. You'll survive this one too.",
+    "Progress, not perfection. Always.",
+    "The person you're becoming is waiting on the other side of this struggle.",
+    "Small steps still move you forward.",
+    "You chose to be here. That alone takes courage.",
+  ],
+};
+
+export const getDailyQuote = (type: string): string => {
+  const quotes = motivationalQuotes[type] || motivationalQuotes.custom;
+  const dayOfYear = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 86400000);
+  return quotes[dayOfYear % quotes.length];
+};
+
+// Community stories
+export const communityStories: Record<string, { quote: string; attribution: string }[]> = {
+  gambling: [
+    { quote: "I lost everything to online slots — my savings, my relationship, almost my home. It took hitting rock bottom to realize the 'next win' was never coming. 14 months clean now and I'm rebuilding. The freedom from that constant anxiety is worth more than any jackpot.", attribution: "Anonymous, 14 months clean" },
+    { quote: "I used to lie to everyone about where my money went. The shame was suffocating. Recovery taught me that asking for help isn't weakness — it's the bravest thing I've ever done. If you're reading this, you can do this too.", attribution: "Anonymous, 8 months clean" },
+    { quote: "Sports betting consumed every weekend. I couldn't watch a game without placing a bet. Now I watch games with my kids and actually enjoy them. That's the real win.", attribution: "Anonymous, 2 years clean" },
+  ],
+  social_media: [
+    { quote: "I was scrolling 6+ hours a day. I'd wake up and check my phone before I even said good morning to my partner. Cutting down to 30 minutes changed everything — I started reading books again, cooking real meals, having actual conversations.", attribution: "Anonymous, 4 months mindful" },
+    { quote: "Deleting Instagram was the hardest and best thing I did. I realized I was living for likes instead of living for me. Real life is so much better when you're actually present for it.", attribution: "Anonymous, 6 months phone-free" },
+    { quote: "I didn't go cold turkey — I just became intentional. I set time limits, unfollowed toxic accounts, and stopped using my phone in bed. Small changes, huge difference in my mental health.", attribution: "Anonymous, 1 year mindful" },
+  ],
+  pornography: [
+    { quote: "The shame was the worst part. I thought something was fundamentally wrong with me. Learning that this is a common struggle — and that recovery is possible — changed everything. 200 days and counting.", attribution: "Anonymous, 200 days clean" },
+    { quote: "Recovery isn't just about stopping. It's about understanding why I was escaping in the first place. With support, I've learned healthier ways to cope with loneliness and stress. It gets easier.", attribution: "Anonymous, 10 months clean" },
+    { quote: "I tried to quit dozens of times before it stuck. What finally worked was being kind to myself when I slipped up instead of spiraling into shame. Self-compassion was the key I was missing.", attribution: "Anonymous, 1 year clean" },
+  ],
+  substances: [
+    { quote: "I told myself 'just one drink' for years. It was never just one. Admitting I couldn't control it was terrifying, but it was also the moment my life started getting better. 500 days sober.", attribution: "Anonymous, 500 days sober" },
+    { quote: "Quitting smoking after 15 years felt impossible. But I took it one craving at a time. Each craving lasts about 15 minutes. I just had to get through 15 minutes. Now I've gotten through thousands of them.", attribution: "Anonymous, 3 years smoke-free" },
+    { quote: "Recovery gave me back my mornings, my clarity, my relationships. It gave me back myself. If you're thinking about starting — today is the best day to begin.", attribution: "Anonymous, 2 years clean" },
+  ],
+  custom: [
+    { quote: "Breaking a habit is hard, but living trapped by it is harder. Every day you try is a day you're choosing yourself.", attribution: "Anonymous" },
+    { quote: "I never thought I could change. But small, consistent steps added up to a completely different life.", attribution: "Anonymous" },
+  ],
+};
+
+// Resources per addiction type
+export const recoveryResources: Record<string, { title: string; url: string; desc: string }[]> = {
+  gambling: [
+    { title: "National Council on Problem Gambling", url: "https://www.ncpgambling.org", desc: "Free helpline: 1-800-522-4700" },
+    { title: "Gamblers Anonymous", url: "https://www.gamblersanonymous.org", desc: "Find local meetings and online support" },
+    { title: "GamCare", url: "https://www.gamcare.org.uk", desc: "Free support, tools, and live chat" },
+    { title: "Book: 'The Easy Way to Stop Gambling'", url: "#", desc: "by Allen Carr — practical approach to quitting" },
+  ],
+  social_media: [
+    { title: "Center for Humane Technology", url: "https://www.humanetech.com", desc: "Understanding tech's impact on mental health" },
+    { title: "Digital Wellness Institute", url: "https://www.digitalwellnessinstitute.com", desc: "Research and resources for digital balance" },
+    { title: "Screen Time Tools", url: "https://www.commonsensemedia.org", desc: "Practical tools for managing screen time" },
+    { title: "Book: 'Digital Minimalism'", url: "#", desc: "by Cal Newport — philosophy for tech-life balance" },
+  ],
+  pornography: [
+    { title: "SMART Recovery", url: "https://www.smartrecovery.org", desc: "Science-based recovery support" },
+    { title: "Fortify Program", url: "https://www.joinfortify.com", desc: "Science-based recovery program" },
+    { title: "Your Brain on Porn", url: "https://www.yourbrainonporn.com", desc: "Understanding the science behind recovery" },
+    { title: "NoFap Community", url: "https://nofap.com", desc: "Peer support and accountability" },
+  ],
+  substances: [
+    { title: "SAMHSA Helpline", url: "https://www.samhsa.gov/find-help", desc: "Free helpline: 1-800-662-4357" },
+    { title: "Alcoholics Anonymous", url: "https://www.aa.org", desc: "Find meetings and community support" },
+    { title: "SMART Recovery", url: "https://www.smartrecovery.org", desc: "Science-based mutual support groups" },
+    { title: "Book: 'This Naked Mind'", url: "#", desc: "by Annie Grace — change your relationship with alcohol" },
+  ],
+  custom: [
+    { title: "SMART Recovery", url: "https://www.smartrecovery.org", desc: "Science-based recovery for any addiction" },
+    { title: "Psychology Today", url: "https://www.psychologytoday.com", desc: "Find a therapist near you" },
+    { title: "Crisis Text Line", url: "https://www.crisistextline.org", desc: "Text HOME to 741741 for free support" },
+  ],
+};
+
 export const weeklyProgramsByType: Record<string, {
   week: number;
   title: string;
@@ -342,5 +457,4 @@ export const weeklyProgramsByType: Record<string, {
   ],
 };
 
-// Keep backward compat
 export const weeklyProgram = weeklyProgramsByType.custom;

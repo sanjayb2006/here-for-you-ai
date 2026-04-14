@@ -1,17 +1,18 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { ArrowLeft, Loader2 } from "lucide-react";
+import { ArrowLeft, Loader2, AlertTriangle, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import AnimatedBackground from "@/components/AnimatedBackground";
-import { addictionConfig, type AddictionType } from "@/lib/recovery-data";
+import { addictionConfig, type AddictionType, getDailyQuote, communityStories, recoveryResources } from "@/lib/recovery-data";
 import StreakCounter from "@/components/recovery/StreakCounter";
 import DailyCheckin from "@/components/recovery/DailyCheckin";
 import TriggerJournal from "@/components/recovery/TriggerJournal";
 import WeeklyProgram from "@/components/recovery/WeeklyProgram";
 import RecoveryChat from "@/components/recovery/RecoveryChat";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 interface ProgramData {
   id: string;
@@ -39,6 +40,7 @@ const RecoveryProgram = () => {
   const [program, setProgram] = useState<ProgramData | null>(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
+  const [showEmergencyChat, setShowEmergencyChat] = useState(false);
 
   const addictionType = type as AddictionType;
   const config = addictionType === 'custom' ? customConfig : addictionConfig[addictionType as Exclude<AddictionType, 'custom'>];
@@ -67,10 +69,7 @@ const RecoveryProgram = () => {
     try {
       const { data, error } = await supabase
         .from('recovery_programs')
-        .insert({
-          user_id: user.id,
-          addiction_type: addictionType,
-        } as any)
+        .insert({ user_id: user.id, addiction_type: addictionType } as any)
         .select()
         .single();
       if (error) throw error;
@@ -92,10 +91,7 @@ const RecoveryProgram = () => {
     if (!program || !user) return;
     const { error } = await supabase
       .from('recovery_programs')
-      .update({
-        streak_count: 0,
-        start_date: new Date().toISOString().split('T')[0],
-      } as any)
+      .update({ streak_count: 0, start_date: new Date().toISOString().split('T')[0] } as any)
       .eq('id', program.id);
 
     if (!error) {
@@ -132,16 +128,16 @@ const RecoveryProgram = () => {
 
   const today = new Date().toISOString().split('T')[0];
   const alreadyCheckedIn = program?.last_checkin_date === today;
+  const quote = getDailyQuote(addictionType);
+  const stories = communityStories[addictionType] || communityStories.custom;
+  const resources = recoveryResources[addictionType] || recoveryResources.custom;
 
   return (
     <div className="min-h-screen relative flex flex-col items-center p-6 bg-background page-enter">
       <AnimatedBackground />
 
       <div className="relative z-10 max-w-2xl w-full space-y-6">
-        <button
-          onClick={() => navigate("/recovery")}
-          className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-        >
+        <button onClick={() => navigate("/recovery")} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
           <ArrowLeft className="h-4 w-4" /> Back to Recovery
         </button>
 
@@ -152,6 +148,40 @@ const RecoveryProgram = () => {
           </h1>
           <p className="text-muted-foreground text-sm">{config.description}</p>
         </div>
+
+        {/* Daily motivational quote */}
+        <div className={`text-center px-6 py-4 rounded-2xl bg-card/50 border ${config.borderColor} backdrop-blur-sm`}>
+          <p className="text-sm text-foreground/80 italic leading-relaxed">"{quote}"</p>
+        </div>
+
+        {/* Emergency button */}
+        {program && (
+          <button
+            onClick={() => setShowEmergencyChat(true)}
+            className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive hover:bg-destructive/20 transition-colors text-sm font-medium"
+          >
+            <AlertTriangle className="h-4 w-4" />
+            I'm about to relapse — help me right now
+          </button>
+        )}
+
+        {/* Emergency chat overlay */}
+        {showEmergencyChat && (
+          <Card className="border-destructive/30 bg-card/90 backdrop-blur-md">
+            <CardContent className="py-4">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-semibold text-destructive text-sm">Emergency Support</h3>
+                <button onClick={() => setShowEmergencyChat(false)} className="text-xs text-muted-foreground hover:text-foreground">Close</button>
+              </div>
+              <RecoveryChat
+                addictionType={addictionType}
+                accentText={config.accentText}
+                borderColor={config.borderColor}
+                emergencyMode
+              />
+            </CardContent>
+          </Card>
+        )}
 
         {!program ? (
           <div className="text-center space-y-4 py-8">
@@ -184,17 +214,12 @@ const RecoveryProgram = () => {
                 alreadyCheckedIn={!!alreadyCheckedIn}
                 onCheckinComplete={incrementStreak}
               />
-              <TriggerJournal
-                programId={program.id}
-                accentText={config.accentText}
-              />
+              <TriggerJournal programId={program.id} accentText={config.accentText} />
             </div>
             <div className="space-y-4">
-              <RecoveryChat
-                addictionType={addictionType}
-                accentText={config.accentText}
-                borderColor={config.borderColor}
-              />
+              {!showEmergencyChat && (
+                <RecoveryChat addictionType={addictionType} accentText={config.accentText} borderColor={config.borderColor} />
+              )}
               <WeeklyProgram
                 currentWeek={program.current_week}
                 accentText={config.accentText}
@@ -204,6 +229,45 @@ const RecoveryProgram = () => {
             </div>
           </div>
         )}
+
+        {/* Community Stories */}
+        <Card className="border-border/50 bg-card/60 backdrop-blur-sm">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">💬 Community Stories</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {stories.map((story, i) => (
+              <div key={i} className="p-4 rounded-xl bg-muted/20 border border-border/30">
+                <p className="text-sm text-foreground/80 italic leading-relaxed">"{story.quote}"</p>
+                <p className="text-xs text-muted-foreground mt-2">— {story.attribution}</p>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        {/* Resources */}
+        <Card className="border-border/50 bg-card/60 backdrop-blur-sm">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">📚 Resources & Support</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {resources.map((r, i) => (
+              <a
+                key={i}
+                href={r.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block p-3 rounded-xl bg-muted/20 border border-border/30 hover:bg-muted/40 transition-colors"
+              >
+                <div className="flex items-center justify-between">
+                  <h4 className="text-sm font-medium text-foreground">{r.title}</h4>
+                  <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+                </div>
+                <p className="text-xs text-muted-foreground mt-1">{r.desc}</p>
+              </a>
+            ))}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
