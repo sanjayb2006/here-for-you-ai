@@ -38,6 +38,24 @@ export type Database = {
         }
         Relationships: []
       }
+      crisis_flags: {
+        Row: {
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       custom_recovery_plans: {
         Row: {
           addiction_label: string | null
@@ -64,6 +82,33 @@ export type Database = {
           description?: string
           id?: string
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      journal_entries: {
+        Row: {
+          ai_insight: string | null
+          content: string
+          created_at: string
+          id: string
+          mood_tag: string | null
+          user_id: string
+        }
+        Insert: {
+          ai_insight?: string | null
+          content: string
+          created_at?: string
+          id?: string
+          mood_tag?: string | null
+          user_id: string
+        }
+        Update: {
+          ai_insight?: string | null
+          content?: string
+          created_at?: string
+          id?: string
+          mood_tag?: string | null
           user_id?: string
         }
         Relationships: []
@@ -326,6 +371,33 @@ export type Database = {
           current_feeling?: string | null
           id?: string
           primary_need?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          id: string
+          reminder_time: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          reminder_time?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          reminder_time?: string | null
           updated_at?: string
           user_id?: string
         }
