@@ -14,9 +14,10 @@ interface RecoveryChatProps {
   addictionType: AddictionType;
   accentText: string;
   borderColor: string;
+  emergencyMode?: boolean;
 }
 
-const RecoveryChat = ({ addictionType, accentText, borderColor }: RecoveryChatProps) => {
+const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = false }: RecoveryChatProps) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -39,13 +40,20 @@ const RecoveryChat = ({ addictionType, accentText, borderColor }: RecoveryChatPr
     el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`;
   }, [input]);
 
-  const sendMessage = async () => {
-    if (!input.trim() || loading || !user) return;
+  // Send emergency message automatically
+  useEffect(() => {
+    if (emergencyMode && messages.length === 0) {
+      const emergencyMsg = "I'm about to relapse. I need help right now.";
+      sendWithContent(emergencyMsg);
+    }
+  }, [emergencyMode]);
 
-    const userMsg: Message = { role: "user", content: input.trim() };
+  const sendWithContent = async (content: string) => {
+    if (!content.trim() || loading || !user) return;
+
+    const userMsg: Message = { role: "user", content: content.trim() };
     const updatedMessages = [...messages, userMsg];
     setMessages(updatedMessages);
-    setInput("");
     setLoading(true);
 
     try {
@@ -56,7 +64,7 @@ const RecoveryChat = ({ addictionType, accentText, borderColor }: RecoveryChatPr
           .insert({
             user_id: user.id,
             addiction_type: addictionType,
-            title: input.trim().slice(0, 50),
+            title: content.trim().slice(0, 50),
           } as any)
           .select()
           .single();
@@ -70,7 +78,7 @@ const RecoveryChat = ({ addictionType, accentText, borderColor }: RecoveryChatPr
         await supabase.from('recovery_messages').insert({
           session_id: currentSessionId,
           role: 'user',
-          content: input.trim(),
+          content: content.trim(),
         } as any);
       }
 
@@ -100,6 +108,11 @@ const RecoveryChat = ({ addictionType, accentText, borderColor }: RecoveryChatPr
     }
   };
 
+  const sendMessage = async () => {
+    await sendWithContent(input);
+    setInput("");
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
@@ -110,19 +123,21 @@ const RecoveryChat = ({ addictionType, accentText, borderColor }: RecoveryChatPr
   return (
     <div className={`bg-card/60 backdrop-blur-sm border ${borderColor} rounded-2xl flex flex-col h-[400px]`}>
       <div className="p-4 border-b border-border/30">
-        <h3 className={`font-semibold ${accentText} text-sm`}>Recovery Companion</h3>
+        <h3 className={`font-semibold ${accentText} text-sm`}>
+          {emergencyMode ? "🚨 Emergency Support" : "Recovery Companion"}
+        </h3>
         <p className="text-xs text-muted-foreground">Your safe space to talk</p>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
-        {messages.length === 0 && (
+        {messages.length === 0 && !emergencyMode && (
           <p className="text-sm text-muted-foreground text-center py-8">
             Hey, I'm here for you. Say anything — no judgment, ever 💜
           </p>
         )}
         {messages.map((msg, i) => (
           <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap ${
+            <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap shadow-sm ${
               msg.role === 'user'
                 ? 'bg-primary text-primary-foreground rounded-br-md'
                 : 'bg-muted/40 text-foreground rounded-bl-md'
