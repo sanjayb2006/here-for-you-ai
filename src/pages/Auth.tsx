@@ -100,6 +100,7 @@ const Auth = () => {
               </span>
             );
           } else {
+            setLoading(false);
             toast.error("Something went wrong. Please check your connection and try again.");
           }
           return;
@@ -114,6 +115,7 @@ const Auth = () => {
           options: { emailRedirectTo: window.location.origin },
         });
         if (error) {
+          setLoading(false);
           if (error.message.includes("fetch") || error.message.includes("network")) {
             toast.error("Something went wrong. Please check your connection and try again.");
           } else {
