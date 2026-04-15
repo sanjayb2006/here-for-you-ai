@@ -53,6 +53,9 @@ const Breathing = () => {
   const exercise = selected ? exercises[selected] : null;
   const phase = exercise ? exercise.phases[phaseIndex] : null;
 
+  const cyclesRef = useRef(0);
+  cyclesRef.current = cycles;
+
   useEffect(() => {
     if (!running || !exercise) return;
 
@@ -61,10 +64,9 @@ const Breathing = () => {
     timerRef.current = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
-          // Move to next phase
           const nextPhase = phaseIndex + 1;
           if (nextPhase >= exercise.phases.length) {
-            const newCycles = cycles + 1;
+            const newCycles = cyclesRef.current + 1;
             setCycles(newCycles);
             if (newCycles >= 3) {
               setRunning(false);

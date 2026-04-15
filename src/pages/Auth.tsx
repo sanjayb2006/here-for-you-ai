@@ -87,9 +87,10 @@ const Auth = () => {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
           if (error.message.includes("Invalid login credentials")) {
+            setLoading(false);
             toast.error(
               <span>
-                Incorrect email or password.{" "}
+                Incorrect password. Please try again.{" "}
                 <button
                   onClick={() => { setIsLogin(false); toast.dismiss(); }}
                   className="underline font-semibold text-primary"
@@ -99,13 +100,14 @@ const Auth = () => {
               </span>
             );
           } else {
+            setLoading(false);
             toast.error("Something went wrong. Please check your connection and try again.");
           }
           return;
         }
         toast.success("Welcome back 🌙 Good to see you again");
-        setTimeout(() => navigate("/"), 1500);
-        return; // keep loading state until redirect
+        setTimeout(() => navigate("/"), 2000);
+        return; // keep loading state until redirect — don't hit finally
       } else {
         const { error, data } = await supabase.auth.signUp({
           email,
@@ -113,6 +115,7 @@ const Auth = () => {
           options: { emailRedirectTo: window.location.origin },
         });
         if (error) {
+          setLoading(false);
           if (error.message.includes("fetch") || error.message.includes("network")) {
             toast.error("Something went wrong. Please check your connection and try again.");
           } else {
@@ -121,6 +124,7 @@ const Auth = () => {
           return;
         }
         if (data.user && data.user.identities && data.user.identities.length === 0) {
+          setLoading(false);
           toast.error(
             <span>
               An account with this email already exists.{" "}
@@ -135,10 +139,10 @@ const Auth = () => {
           return;
         }
         toast.success("Welcome to WAH 🌱 Check your email to confirm your account!");
+        setLoading(false);
       }
     } catch {
       toast.error("Something went wrong. Please check your connection and try again.");
-    } finally {
       setLoading(false);
     }
   };

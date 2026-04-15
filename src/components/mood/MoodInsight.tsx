@@ -26,7 +26,7 @@ const MoodInsight = ({ moodLabel, moodValue, note }: MoodInsightProps) => {
       const { data, error } = await supabase.functions.invoke('wah-chat', {
         body: {
           messages: [{ role: "user", content: prompt }],
-          persona: "friend",
+          botType: "friend",
         },
       });
 
