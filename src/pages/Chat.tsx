@@ -141,35 +141,38 @@ const Chat = () => {
   return (
     <div className="h-screen flex bg-background relative page-enter">
       <AnimatedBackground subtle />
-      <ChatHistory currentSessionId={sessionId} onSelectSession={handleSelectSession} onNewChat={handleNewChat} />
+      <div className="hidden md:block">
+        <ChatHistory currentSessionId={sessionId} onSelectSession={handleSelectSession} onNewChat={handleNewChat} />
+      </div>
       <div className="flex-1 flex flex-col min-w-0 relative z-10">
         {/* Header */}
-        <div className="bg-card/60 backdrop-blur-md border-b border-border/50 p-4">
+        <div className="bg-card/60 backdrop-blur-md border-b border-border/50 p-3 md:p-4">
           <div className="max-w-4xl mx-auto flex items-center justify-between">
-            <Link to="/"><Button variant="ghost" size="sm"><ArrowLeft className="mr-2 h-4 w-4" />Home</Button></Link>
+            <Link to="/"><Button variant="ghost" size="sm"><ArrowLeft className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Home</span></Button></Link>
             <div className="text-center flex-1">
-              <h2 className="font-semibold text-lg bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+              <h2 className="font-semibold text-base md:text-lg bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
                 Chat with Wah 💜
               </h2>
               {isReadOnly && <p className="text-xs text-muted-foreground">Viewing past conversation</p>}
             </div>
-            <div className="w-24" />
+            <div className="w-12 md:w-24" />
           </div>
 
           {!isReadOnly && (
-            <div className="max-w-4xl mx-auto mt-3 flex gap-2 justify-center flex-wrap">
+            <div className="max-w-4xl mx-auto mt-2 md:mt-3 flex gap-1.5 md:gap-2 justify-center flex-wrap">
               {(Object.keys(botConfig) as BotType[]).map((type) => (
                 <button
                   key={type}
                   onClick={() => handleBotChange(type)}
-                  className={`float-card flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm transition-all ${
+                  className={`flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-1.5 md:py-2.5 rounded-full md:rounded-xl border text-xs md:text-sm transition-all ${
                     botType === type
                       ? `bg-gradient-to-r ${botConfig[type].color} text-primary-foreground border-transparent shadow-lg`
                       : `bg-card/60 ${botConfig[type].accent} hover:bg-card`
                   }`}
                 >
-                  <span className="text-lg">{botConfig[type].emoji}</span>
-                  <div className="text-left">
+                  <span className="text-sm md:text-lg">{botConfig[type].emoji}</span>
+                  <span className="font-medium md:hidden">{botConfig[type].name}</span>
+                  <div className="text-left hidden md:block">
                     <div className="font-medium text-xs">{botConfig[type].name}</div>
                     {botType === type && <div className="text-[10px] opacity-80">{botConfig[type].desc}</div>}
                   </div>
@@ -180,25 +183,25 @@ const Chat = () => {
         </div>
 
         {/* Messages */}
-        <div className="flex-1 overflow-y-auto p-4">
-          <div className="max-w-4xl mx-auto space-y-4">
+        <div className="flex-1 overflow-y-auto p-3 md:p-4">
+          <div className="max-w-4xl mx-auto space-y-3 md:space-y-4">
             {messages.map((message, index) => (
               <div
                 key={index}
                 className={`flex ${message.role === "user" ? "justify-end" : "justify-start"} animate-in fade-in slide-in-from-bottom-2 duration-500`}
               >
-                <div className={`max-w-[80%] md:max-w-[70%] rounded-3xl px-5 py-3 ${
+                <div className={`max-w-[80%] md:max-w-[70%] rounded-2xl md:rounded-3xl px-4 md:px-5 py-2.5 md:py-3 ${
                   message.role === "user"
                     ? "bg-gradient-to-r from-primary to-secondary text-primary-foreground shadow-lg shadow-primary/20"
                     : "bg-card/80 backdrop-blur-sm border border-border/50 shadow-md"
                 }`}>
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap break-words overflow-hidden">{message.content}</p>
                 </div>
               </div>
             ))}
             {isLoading && (
               <div className="flex justify-start animate-in fade-in duration-500">
-                <div className="bg-card/80 backdrop-blur-sm border border-border/50 rounded-3xl px-5 py-4 shadow-md">
+                <div className="bg-card/80 backdrop-blur-sm border border-border/50 rounded-2xl md:rounded-3xl px-4 md:px-5 py-3 md:py-4 shadow-md">
                   <div className="flex items-center gap-1">
                     <span className="typing-dot" />
                     <span className="typing-dot" />
@@ -213,15 +216,15 @@ const Chat = () => {
 
         {/* Input */}
         {!isReadOnly && (
-          <div className="bg-card/60 backdrop-blur-md border-t border-border/50 p-4">
-            <div className="max-w-4xl mx-auto flex gap-3">
-              <div className="flex-1 input-glow rounded-full">
+          <div className="bg-card/60 backdrop-blur-md border-t border-border/50 p-3 md:p-4">
+            <div className="max-w-4xl mx-auto flex gap-2 md:gap-3">
+              <div className="flex-1 min-w-0 input-glow rounded-full">
                 <Input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyPress={handleKeyPress}
                   placeholder="Share what's on your mind..."
-                  className="rounded-full border-border/50 bg-background/50 px-5"
+                  className="rounded-full border-border/50 bg-background/50 px-4 md:px-5"
                   disabled={isLoading}
                 />
               </div>
@@ -229,7 +232,7 @@ const Chat = () => {
                 onClick={handleSend}
                 disabled={!input.trim() || isLoading}
                 size="icon"
-                className="rounded-full bg-gradient-to-r from-primary to-secondary hover:opacity-90 shadow-lg shadow-primary/30 h-10 w-10"
+                className="rounded-full bg-gradient-to-r from-primary to-secondary hover:opacity-90 shadow-lg shadow-primary/30 h-10 w-10 flex-shrink-0"
               >
                 <Send className="h-5 w-5" />
               </Button>

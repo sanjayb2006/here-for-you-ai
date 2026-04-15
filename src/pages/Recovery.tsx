@@ -72,7 +72,7 @@ const Recovery = () => {
   };
 
   return (
-    <div className="min-h-screen relative flex flex-col items-center p-6 bg-background page-enter">
+    <div className="min-h-screen relative flex flex-col items-center px-4 py-6 md:p-6 bg-background page-enter">
       <AnimatedBackground />
 
       <div className="relative z-10 max-w-2xl w-full space-y-8">

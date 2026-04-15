@@ -137,7 +137,7 @@ const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = 
         )}
         {messages.map((msg, i) => (
           <div key={i} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-            <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap shadow-sm ${
+            <div className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm whitespace-pre-wrap break-words overflow-hidden shadow-sm ${
               msg.role === 'user'
                 ? 'bg-primary text-primary-foreground rounded-br-md'
                 : 'bg-muted/40 text-foreground rounded-bl-md'
