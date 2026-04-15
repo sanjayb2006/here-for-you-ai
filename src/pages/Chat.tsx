@@ -222,7 +222,7 @@ const Chat = () => {
                 <Input
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
-                  onKeyPress={handleKeyPress}
+                  onKeyDown={handleKeyPress}
                   placeholder="Share what's on your mind..."
                   className="rounded-full border-border/50 bg-background/50 px-4 md:px-5"
                   disabled={isLoading}

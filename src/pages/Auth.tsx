@@ -104,8 +104,8 @@ const Auth = () => {
           return;
         }
         toast.success("Welcome back 🌙 Good to see you again");
-        setTimeout(() => navigate("/"), 1500);
-        return; // keep loading state until redirect
+        setTimeout(() => navigate("/"), 2000);
+        return; // keep loading state until redirect — don't hit finally
       } else {
         const { error, data } = await supabase.auth.signUp({
           email,
@@ -135,10 +135,10 @@ const Auth = () => {
           return;
         }
         toast.success("Welcome to WAH 🌱 Check your email to confirm your account!");
+        setLoading(false);
       }
     } catch {
       toast.error("Something went wrong. Please check your connection and try again.");
-    } finally {
       setLoading(false);
     }
   };
