@@ -133,7 +133,7 @@ const RecoveryProgram = () => {
   const resources = recoveryResources[addictionType] || recoveryResources.custom;
 
   return (
-    <div className="min-h-screen relative flex flex-col items-center p-6 bg-background page-enter">
+    <div className="min-h-screen relative flex flex-col items-center px-4 py-6 md:p-6 bg-background page-enter">
       <AnimatedBackground />
 
       <div className="relative z-10 max-w-2xl w-full space-y-6">
@@ -199,7 +199,7 @@ const RecoveryProgram = () => {
             </Button>
           </div>
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
             <div className="space-y-4">
               <StreakCounter
                 streak={program.streak_count}

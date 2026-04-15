@@ -195,7 +195,7 @@ const Profile = () => {
         <Card className="border-primary/20 bg-card/70 backdrop-blur-sm">
           <CardHeader className="pb-2"><CardTitle className="text-base">✨ Your WAH Journey</CardTitle></CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {[
                 { label: "Chat Sessions", value: stats.totalSessions },
                 { label: "Mood Logs", value: stats.totalMoods },

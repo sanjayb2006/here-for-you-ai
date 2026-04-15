@@ -121,14 +121,14 @@ const MoodTracker = () => {
               </Button>
             ) : isLogging ? (
               <div className="space-y-5">
-                <div className="flex justify-center gap-4">
+                <div className="flex justify-center gap-2 md:gap-4 flex-wrap">
                   {moods.map((mood) => (
                     <button
                       key={mood.value}
                       onClick={() => setSelectedMood(mood.value)}
-                      className={`text-4xl p-3 rounded-2xl transition-all duration-300 ${
+                      className={`text-3xl md:text-4xl p-2 md:p-3 rounded-2xl transition-all duration-300 ${
                         selectedMood === mood.value
-                          ? `scale-125 ${mood.bg} ring-2 ring-primary shadow-lg`
+                          ? `scale-110 md:scale-125 ${mood.bg} ring-2 ring-primary shadow-lg`
                           : "hover:scale-110 hover:bg-muted/50"
                       }`}
                     >
