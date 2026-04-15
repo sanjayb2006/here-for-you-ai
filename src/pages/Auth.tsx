@@ -87,9 +87,10 @@ const Auth = () => {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) {
           if (error.message.includes("Invalid login credentials")) {
+            setLoading(false);
             toast.error(
               <span>
-                Incorrect email or password.{" "}
+                Incorrect password. Please try again.{" "}
                 <button
                   onClick={() => { setIsLogin(false); toast.dismiss(); }}
                   className="underline font-semibold text-primary"
