@@ -124,6 +124,7 @@ const Auth = () => {
           return;
         }
         if (data.user && data.user.identities && data.user.identities.length === 0) {
+          setLoading(false);
           toast.error(
             <span>
               An account with this email already exists.{" "}
