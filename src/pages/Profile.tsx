@@ -1,3 +1,4 @@
+import { AiSettings } from "@/components/AiPermissions";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, User, Lock, Loader2, Save } from "lucide-react";
@@ -142,6 +143,8 @@ const Profile = () => {
             </p>
           </CardContent>
         </Card>
+
+        <AiSettings />
 
         {/* Edit display name & reminder */}
         <Card className="border-border/50 bg-card/70 backdrop-blur-sm">

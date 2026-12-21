@@ -41,23 +41,31 @@ const OnboardingFlow = ({ onComplete }: { onComplete: () => void }) => {
   const [need, setNeed] = useState<string | null>(null);
   const [persona, setPersona] = useState<string | null>(null);
 
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const handleComplete = async () => {
-    if (!user) return;
+    if (!user || saving) return;
+    setSaving(true);
+    setSaveError(false);
     try {
-      await supabase.from("user_onboarding").insert({
+      const { error } = await supabase.from("user_onboarding").upsert({
         user_id: user.id,
         current_feeling: feeling,
         primary_need: need,
         chosen_persona: persona,
         completed: true,
-      } as any);
+      }, { onConflict: "user_id" });
+      if (error) throw error;
     } catch {
-      // Continue anyway
+      setSaveError(true);
+      return;
+    } finally {
+      setSaving(false);
     }
 
     onComplete();
 
-    if (need === "talk") navigate("/chat");
+    if (need === "talk") navigate("/chat", { state: { persona } });
     else if (need === "habit") navigate("/recovery");
     else navigate("/mood");
   };
@@ -174,6 +182,7 @@ const OnboardingFlow = ({ onComplete }: { onComplete: () => void }) => {
         {readySubtext[need || "talk"]}
       </p>
       <Button
+        disabled={saving}
         onClick={handleComplete}
         className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 px-8 py-3"
       >
@@ -209,6 +218,11 @@ const OnboardingFlow = ({ onComplete }: { onComplete: () => void }) => {
         )}
 
         {screens[step]}
+        {saveError && <p role="alert" className="text-center text-sm mt-3">Couldn’t save your choices. Retry or skip for now.</p>}
+        <div className="text-center mt-5">
+          <p className="text-xs text-muted-foreground">Finishing saves your answers to your account. AI stays optional.</p>
+          <Button variant="link" disabled={saving} onClick={onComplete}>Skip without saving</Button>
+        </div>
       </div>
     </div>
   );

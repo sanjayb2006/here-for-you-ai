@@ -1,3 +1,5 @@
+import { AiGate } from "@/components/AiPermissions";
+import { requestAi, aiErrorText } from "@/lib/request-ai";
 import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -18,6 +20,7 @@ interface RecoveryChatProps {
 }
 
 const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = false }: RecoveryChatProps) => {
+  const [failure, setFailure] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -40,21 +43,13 @@ const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = 
     el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`;
   }, [input]);
 
-  // Send emergency message automatically
-  useEffect(() => {
-    if (emergencyMode && messages.length === 0) {
-      const emergencyMsg = "I'm about to relapse. I need help right now.";
-      sendWithContent(emergencyMsg);
-    }
-  }, [emergencyMode]);
-
   const sendWithContent = async (content: string) => {
     if (!content.trim() || loading || !user) return;
 
     const userMsg: Message = { role: "user", content: content.trim() };
     const updatedMessages = [...messages, userMsg];
-    setMessages(updatedMessages);
     setLoading(true);
+    setFailure("");
 
     try {
       let currentSessionId = sessionId;
@@ -64,45 +59,36 @@ const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = 
           .insert({
             user_id: user.id,
             addiction_type: addictionType,
-            title: content.trim().slice(0, 50),
-          } as any)
+            title: "Recovery chat",
+          })
           .select()
           .single();
-        if (session) {
-          currentSessionId = session.id;
-          setSessionId(session.id);
-        }
+        if (!session) { setFailure("Could not start a recovery chat."); return; }
+        currentSessionId = session.id;
+        setSessionId(session.id);
       }
 
       if (currentSessionId) {
-        await supabase.from('recovery_messages').insert({
+        const { error } = await supabase.from('recovery_messages').insert({
           session_id: currentSessionId,
           role: 'user',
           content: content.trim(),
-        } as any);
+        });
+        if (error) { setFailure("Could not save your message."); return; }
       }
 
-      const { data, error } = await supabase.functions.invoke('recovery-chat', {
-        body: {
-          messages: updatedMessages.map(m => ({ role: m.role, content: m.content })),
-          addictionType,
-        },
-      });
-
-      if (error) throw error;
-
-      const assistantMsg: Message = { role: "assistant", content: data.reply };
-      setMessages(prev => [...prev, assistantMsg]);
-
+      setMessages(updatedMessages);
+      setInput("");
+      const reply = await requestAi(user.id, "recovery", addictionType, updatedMessages);
+      setMessages(prev => [...prev, { role: "assistant", content: reply }]);
       if (currentSessionId) {
-        await supabase.from('recovery_messages').insert({
-          session_id: currentSessionId,
-          role: 'assistant',
-          content: data.reply,
-        } as any);
+        const { error } = await supabase.from('recovery_messages').insert({
+          session_id: currentSessionId, role: 'assistant', content: reply,
+        });
+        if (error) setFailure("This reply could not be saved.");
       }
-    } catch {
-      setMessages(prev => [...prev, { role: "assistant", content: "I'm having trouble connecting right now 💜 Please try again." }]);
+    } catch (e) {
+      setFailure(aiErrorText(e));
     } finally {
       setLoading(false);
     }
@@ -110,7 +96,6 @@ const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = 
 
   const sendMessage = async () => {
     await sendWithContent(input);
-    setInput("");
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -121,12 +106,13 @@ const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = 
   };
 
   return (
+    <AiGate scope="recovery">
     <div className={`bg-card/60 backdrop-blur-sm border ${borderColor} rounded-2xl flex flex-col h-[400px]`}>
       <div className="p-4 border-b border-border/30">
         <h3 className={`font-semibold ${accentText} text-sm`}>
-          {emergencyMode ? "🚨 Emergency Support" : "Recovery Companion"}
+          {emergencyMode ? "AI recovery chat" : "Recovery Companion"}
         </h3>
-        <p className="text-xs text-muted-foreground">Your safe space to talk</p>
+        <p className="text-xs text-muted-foreground">AI support · not an emergency service</p>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
@@ -155,6 +141,7 @@ const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = 
             </div>
           </div>
         )}
+        {failure && <p role="alert" className="text-sm">{failure}</p>}
         <div ref={messagesEndRef} />
       </div>
 
@@ -168,6 +155,7 @@ const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = 
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
+            maxLength={8000}
             placeholder="Type your message..."
             className="flex-1 bg-background/50 border border-border/50 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring min-h-[40px] max-h-[96px] overflow-y-auto"
             disabled={loading}
@@ -179,6 +167,7 @@ const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = 
         </form>
       </div>
     </div>
+    </AiGate>
   );
 };
 

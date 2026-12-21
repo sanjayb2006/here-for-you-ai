@@ -51,7 +51,7 @@ function getPublicKey(env: Env): string | undefined {
   return env("SUPABASE_ANON_KEY");
 }
 
-async function verifyUser(req: Request, env: Env, fetcher: typeof fetch): Promise<string> {
+async function verifyUser(req: Request, env: Env, fetcher: typeof fetch) {
   // Accept an actual bearer JWT shape only. Signature, expiry, and identity are
   // checked by the project's Auth service, not by decoding untrusted claims.
   const token = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/i
@@ -83,7 +83,37 @@ async function verifyUser(req: Request, env: Env, fetcher: typeof fetch): Promis
       user.role !== "authenticated" || user.is_anonymous === true) {
     throw new RequestError(401, "Please sign in to continue.");
   }
-  return user.id;
+  return { id: user.id, token, url, key };
+}
+
+// Always send the same verified user token to PostgREST. The DB derives auth.uid()
+// and serializes consent and quota admission. Never put user content in this RPC.
+async function reserve(
+  identity: Awaited<ReturnType<typeof verifyUser>>,
+  scope: string,
+  fetcher: typeof fetch,
+) {
+  const unavailable = new RequestError(503, "AI permissions are temporarily unavailable.");
+  let result: Response;
+  try {
+    result = await fetcher(new URL("/rest/v1/rpc/reserve_ai_request", identity.url), {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + identity.token, apikey: identity.key, "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ p_scope: scope, p_version: 1 }),
+      signal: AbortSignal.timeout(8000),
+      redirect: "error",
+    });
+  } catch {
+    throw unavailable;
+  }
+  if (result.status === 401) throw new RequestError(401, "Please sign in to continue.");
+  if (!result.ok) throw unavailable;
+  const decision: unknown = await result.json().catch(() => null);
+  if (decision === "consent_required") throw new RequestError(403, "AI permission required.");
+  if (decision === "rate_limited") throw new RequestError(429, "AI request limit reached.");
+  if (decision !== "allowed") throw unavailable;
 }
 
 async function readBody(req: Request): Promise<unknown> {
@@ -119,7 +149,7 @@ async function readBody(req: Request): Promise<unknown> {
   }
 }
 
-function validate(body: unknown, options: Options): { messages: Message[]; mode: string } {
+function validate(body: unknown, options: Options) {
   if (!isRecord(body)) throw new RequestError(400, "Invalid request.");
   const mode = body[options.modeKey] === undefined ? options.defaultMode : body[options.modeKey];
   if (typeof mode !== "string" || !options.allowedModes.includes(mode)) {
@@ -145,7 +175,15 @@ function validate(body: unknown, options: Options): { messages: Message[]; mode:
   if (messages[messages.length - 1].role !== "user") {
     throw new RequestError(400, "The final message must be from the user.");
   }
-  return { messages, mode };
+  const scope = body.scope;
+  const permitted = options.modeKey === "botType" ? ["chat", "mood", "journal"] : ["recovery"];
+  if (typeof scope !== "string" || !permitted.includes(scope) || body.noticeVersion !== 1) {
+    throw new RequestError(400, "Please refresh WAH to review AI permissions.");
+  }
+  if ((scope === "journal" || scope === "mood") && messages.length !== 1) {
+    throw new RequestError(400, "Reflections require a single message.");
+  }
+  return { messages, mode, scope };
 }
 
 function extractReply(value: unknown): string {
@@ -165,10 +203,11 @@ export function createAiHandler(options: Options, dependencies: Dependencies) {
     if (req.method !== "POST") return json({ error: "Method not allowed." }, 405);
     try {
       // Fail closed before reading user content or accessing the provider.
-      await verifyUser(req, dependencies.env, fetcher);
-      const { messages, mode } = validate(await readBody(req), options);
+      const identity = await verifyUser(req, dependencies.env, fetcher);
+      const { messages, mode, scope } = validate(await readBody(req), options);
       const apiKey = dependencies.env("LOVABLE_API_KEY");
       if (!apiKey) throw new RequestError(503, "AI support is temporarily unavailable.");
+      await reserve(identity, scope, fetcher);
       const response = await fetcher("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },

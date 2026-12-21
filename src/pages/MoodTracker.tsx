@@ -44,6 +44,7 @@ const MoodTracker = () => {
   const [selectedMood, setSelectedMood] = useState<number | null>(null);
   const [note, setNote] = useState("");
   const [entries, setEntries] = useState<MoodEntry[]>([]);
+  const [saving, setSaving] = useState(false);
   const [isLogging, setIsLogging] = useState(false);
   const [isLoadingEntries, setIsLoadingEntries] = useState(true);
   const [lastLoggedMood, setLastLoggedMood] = useState<{ label: string; value: number; note: string | null } | null>(null);
@@ -53,17 +54,20 @@ const MoodTracker = () => {
   const fetchEntries = async () => {
     setIsLoadingEntries(true);
     const { data, error } = await supabase.from("moods").select("*").order("created_at", { ascending: false }).limit(100);
-    if (error) { toast.error("Failed to load mood entries"); console.error(error); }
+    if (error) { toast.error("Failed to load mood entries"); }
     else setEntries(data || []);
     setIsLoadingEntries(false);
   };
 
   const handleLogMood = async () => {
     if (selectedMood === null) { toast.error("Please select a mood first"); return; }
+    if (!user || saving) return;
+    setSaving(true);
     const mood = moods.find((m) => m.value === selectedMood)!;
     const { error } = await supabase.from("moods").insert({
       mood_value: mood.value, mood_emoji: mood.emoji, mood_label: mood.label, note: note || null, user_id: user!.id,
     });
+    setSaving(false);
     if (error) { toast.error("Failed to save mood"); return; }
     setLastLoggedMood({ label: mood.label, value: mood.value, note: note || null });
     await fetchEntries();
@@ -141,6 +145,7 @@ const MoodTracker = () => {
                     {moods.find((m) => m.value === selectedMood)?.label}
                   </p>
                 )}
+                <p className="text-xs text-muted-foreground">Saving stores this mood in your account without AI. You can ask for a reflection afterwards.</p>
                 <div className="input-glow rounded-lg">
                   <Textarea
                     placeholder="Add a note about how you're feeling... (optional)"
@@ -152,7 +157,7 @@ const MoodTracker = () => {
                 </div>
                 <div className="flex gap-2">
                   <Button variant="outline" onClick={() => { setIsLogging(false); setSelectedMood(null); setNote(""); }} className="flex-1">Cancel</Button>
-                  <Button onClick={handleLogMood} disabled={selectedMood === null} className="flex-1 bg-gradient-to-r from-primary to-secondary hover:opacity-90">Save Mood</Button>
+                  <Button onClick={handleLogMood} disabled={saving || selectedMood === null} className="flex-1 bg-gradient-to-r from-primary to-secondary hover:opacity-90">Save Mood</Button>
                 </div>
               </div>
             ) : (
@@ -169,7 +174,6 @@ const MoodTracker = () => {
         {lastLoggedMood && (
           <MoodInsight
             moodLabel={lastLoggedMood.label}
-            moodValue={lastLoggedMood.value}
             note={lastLoggedMood.note}
           />
         )}

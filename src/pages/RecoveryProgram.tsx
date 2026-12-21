@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { ArrowLeft, Loader2, AlertTriangle, ExternalLink } from "lucide-react";
@@ -37,6 +38,7 @@ const RecoveryProgram = () => {
   const { type } = useParams<{ type: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const [savedPlan, setSavedPlan] = useState<string | null>(null);
   const [program, setProgram] = useState<ProgramData | null>(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
@@ -47,7 +49,18 @@ const RecoveryProgram = () => {
 
   useEffect(() => {
     if (!user || !config) return;
+    setSavedPlan(null);
     loadProgram();
+    if (type !== "custom") return;
+    let active = true;
+    supabase.from("custom_recovery_plans").select("ai_plan")
+      .eq("user_id", user.id).order("created_at", { ascending: false }).limit(1).maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) toast.error("Could not load your saved plan.");
+        else setSavedPlan(data?.ai_plan ?? null);
+      });
+    return () => { active = false; };
   }, [user, type]);
 
   const loadProgram = async () => {
@@ -69,7 +82,7 @@ const RecoveryProgram = () => {
     try {
       const { data, error } = await supabase
         .from('recovery_programs')
-        .insert({ user_id: user.id, addiction_type: addictionType } as any)
+        .insert({ user_id: user.id, addiction_type: addictionType, start_date: format(new Date(), "yyyy-MM-dd") })
         .select()
         .single();
       if (error) throw error;
@@ -91,26 +104,13 @@ const RecoveryProgram = () => {
     if (!program || !user) return;
     const { error } = await supabase
       .from('recovery_programs')
-      .update({ streak_count: 0, start_date: new Date().toISOString().split('T')[0] } as any)
+      .update({ streak_count: 0, current_week: 1, start_date: format(new Date(), "yyyy-MM-dd") } as any)
       .eq('id', program.id);
 
     if (!error) {
-      setProgram(prev => prev ? { ...prev, streak_count: 0, start_date: new Date().toISOString().split('T')[0] } : null);
+      setProgram(prev => prev ? { ...prev, streak_count: 0, current_week: 1, start_date: format(new Date(), "yyyy-MM-dd") } : null);
       toast.info("That's okay. Every day is a new start. Let's keep going 💜");
     }
-  };
-
-  const incrementStreak = async () => {
-    if (!program) return;
-    const newStreak = program.streak_count + 1;
-    const newLongest = Math.max(newStreak, program.longest_streak);
-    const newWeek = Math.min(Math.ceil(newStreak / 7), 4);
-    await supabase.from('recovery_programs').update({
-      streak_count: newStreak,
-      longest_streak: newLongest,
-      current_week: Math.max(newWeek, 1),
-    } as any).eq('id', program.id);
-    setProgram(prev => prev ? { ...prev, streak_count: newStreak, longest_streak: newLongest, current_week: Math.max(newWeek, 1) } : null);
   };
 
   if (!config) {
@@ -126,7 +126,7 @@ const RecoveryProgram = () => {
     );
   }
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = format(new Date(), "yyyy-MM-dd");
   const alreadyCheckedIn = program?.last_checkin_date === today;
   const quote = getDailyQuote(addictionType);
   const stories = communityStories[addictionType] || communityStories.custom;
@@ -149,6 +149,13 @@ const RecoveryProgram = () => {
           <p className="text-muted-foreground text-sm">{config.description}</p>
         </div>
 
+        {type === "custom" && savedPlan && (
+          <Card className="bg-card/70">
+            <CardHeader><CardTitle className="text-base">Your AI-generated plan</CardTitle></CardHeader>
+            <CardContent className="whitespace-pre-wrap break-words text-sm">{savedPlan}</CardContent>
+          </Card>
+        )}
+
         {/* Daily motivational quote */}
         <div className={`text-center px-6 py-4 rounded-2xl bg-card/50 border ${config.borderColor} backdrop-blur-sm`}>
           <p className="text-sm text-foreground/80 italic leading-relaxed">"{quote}"</p>
@@ -170,9 +177,10 @@ const RecoveryProgram = () => {
           <Card className="border-destructive/30 bg-card/90 backdrop-blur-md">
             <CardContent className="py-4">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-semibold text-destructive text-sm">Emergency Support</h3>
+                <h3 className="font-semibold text-destructive text-sm">Support right now</h3>
                 <button onClick={() => setShowEmergencyChat(false)} className="text-xs text-muted-foreground hover:text-foreground">Close</button>
               </div>
+              <p className="mb-3 text-sm">Reach out to someone you trust. If you’re in immediate danger or need urgent medical care, contact local emergency services now. WAH can’t dispatch help. Opening this panel sends nothing to AI.</p>
               <RecoveryChat
                 addictionType={addictionType}
                 accentText={config.accentText}
@@ -212,7 +220,7 @@ const RecoveryProgram = () => {
                 addictionType={addictionType}
                 accentText={config.accentText}
                 alreadyCheckedIn={!!alreadyCheckedIn}
-                onCheckinComplete={incrementStreak}
+                onCheckinComplete={loadProgram}
               />
               <TriggerJournal programId={program.id} accentText={config.accentText} />
             </div>

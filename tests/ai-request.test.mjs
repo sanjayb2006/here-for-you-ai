@@ -10,6 +10,7 @@ const validToken = "synthetic.valid.token";
 const goodBody = { messages: [{ role: "user", content: "Synthetic test message" }] };
 function setup(options, overrides = {}) {
   const calls = [];
+  const scope = options.modeKey === "botType" ? "chat" : "recovery";
   const logs = [];
   const env = {
     SUPABASE_URL: "https://auth.example.invalid",
@@ -32,6 +33,15 @@ function setup(options, overrides = {}) {
         }
         return Response.json({ id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", role: "authenticated", is_anonymous: false });
       }
+      if (url === "https://auth.example.invalid/rest/v1/rpc/reserve_ai_request") {
+        calls.push("reserve");
+        assert.equal(init.headers.Authorization, "Bearer " + validToken);
+        assert.equal(init.headers.apikey, overrides.publicKey ?? "test-public-key");
+        assert.equal(init.method, "POST");
+        assert.deepEqual(JSON.parse(init.body), { p_scope: overrides.scope ?? scope, p_version: 1 });
+        if (overrides.reservationThrows) throw new Error("sensitive-database-error");
+        return overrides.reservation?.() ?? Response.json("allowed");
+      }
       assert.equal(url, "https://ai.gateway.lovable.dev/v1/chat/completions");
       calls.push("provider");
       if (overrides.providerThrows) throw new Error("sensitive-provider-error");
@@ -48,7 +58,7 @@ function setup(options, overrides = {}) {
     const h = { "Content-Type": "application/json", ...headers };
     if (token !== null) h.Authorization = "Bearer " + token;
     return handler(new Request("https://function.example.invalid", {
-      method, headers: h, ...(method === "POST" ? { body: typeof body === "string" ? body : JSON.stringify(body) } : {}),
+      method, headers: h, ...(method === "POST" ? { body: typeof body === "string" ? body : JSON.stringify({ scope, noticeVersion: 1, ...body }) } : {}),
     }));
   };
   return { request, calls, logs };
@@ -62,7 +72,7 @@ for (const options of modes) {
     assert.equal(result.status, 200);
     assert.deepEqual(await result.json(), { reply: "Mock response" });
     assert.equal(result.headers.get("Cache-Control"), "no-store");
-    assert.deepEqual(calls, ["auth", "provider"]);
+    assert.deepEqual(calls, ["auth", "reserve", "provider"]);
   });
   for (const [name, token, expected] of [
     ["no bearer", null, []],
@@ -118,7 +128,7 @@ for (const options of modes) {
   test(prefix + " strips extra fields in messages", async () => {
     const { request, calls } = setup(options);
     assert.equal((await request({ messages: [{ ...goodBody.messages[0], tool_calls: ["fake"], name: "spoof" }] })).status, 200);
-    assert.deepEqual(calls, ["auth", "provider"]);
+    assert.deepEqual(calls, ["auth", "reserve", "provider"]);
   });
   test(prefix + " accepts configured publishable key", async () => {
     const { request } = setup(options, {
@@ -155,5 +165,64 @@ for (const options of modes) {
     assert.equal((await request(goodBody, null, {}, "OPTIONS")).status, 200);
     assert.equal((await request(goodBody, null, {}, "GET")).status, 405);
     assert.deepEqual(calls, []);
+  });
+}
+
+for (const options of modes) {
+  const prefix = options.modeKey;
+  for (const [label, decision, status] of [
+    ["denied or revoked", () => Response.json("consent_required"), 403],
+    ["over quota", () => Response.json("rate_limited"), 429],
+    ["unknown", () => Response.json("ok"), 503],
+    ["malformed", () => new Response("bad"), 503],
+    ["object", () => Response.json({ allowed: true }), 503],
+    ["expired at reservation", () => new Response(null, { status: 401 }), 401],
+    ["database unavailable", () => new Response("sensitive-payload", { status: 500 }), 503],
+  ]) {
+    test(prefix + " blocks provider on " + label, async () => {
+      const { request, calls, logs } = setup(options, { reservation: decision });
+      const result = await request();
+      assert.equal(result.status, status);
+      assert.deepEqual(calls, ["auth", "reserve"]);
+      assert.doesNotMatch(JSON.stringify(logs) + await result.text(), /sensitive|Synthetic test message|synthetic.valid.token/);
+    });
+  }
+  test(prefix + " denies when RPC throws", async () => {
+    const { request, calls, logs } = setup(options, { reservationThrows: true });
+    assert.equal((await request()).status, 503);
+    assert.deepEqual(calls, ["auth", "reserve"]);
+    assert.doesNotMatch(JSON.stringify(logs), /sensitive/);
+  });
+  for (const [name, body] of [
+    ["missing scope", { scope: undefined }], ["old notice", { noticeVersion: 0 }],
+    ["wrong endpoint", { scope: prefix === "botType" ? "recovery" : "journal" }],
+    ["unsupported scope", { scope: "research" }],
+  ]) {
+    test(prefix + " rejects " + name + " without charging", async () => {
+      const { request, calls } = setup(options);
+      assert.equal((await request({ ...goodBody, ...body })).status, 400);
+      assert.deepEqual(calls, ["auth"]);
+    });
+  }
+  test(prefix + " rechecks permission on every request", async () => {
+    let decision = "allowed";
+    const { request, calls } = setup(options, { reservation: () => Response.json(decision) });
+    assert.equal((await request()).status, 200);
+    decision = "consent_required";
+    const response = await request({ ...goodBody, user_id: "other", consent: true, limit: 1234 });
+    assert.equal(response.status, 403);
+    assert.deepEqual(calls, ["auth", "reserve", "provider", "auth", "reserve"]);
+  });
+}
+for (const scope of ["mood", "journal"]) {
+  test(scope + " reserves just the requested permission", async () => {
+    const { request, calls } = setup(modes[0], { scope });
+    assert.equal((await request({ ...goodBody, scope })).status, 200);
+    assert.deepEqual(calls, ["auth", "reserve", "provider"]);
+  });
+  test(scope + " refuses additional conversation history", async () => {
+    const { request, calls } = setup(modes[0], { scope });
+    assert.equal((await request({ messages: [...goodBody.messages, ...goodBody.messages], scope })).status, 400);
+    assert.deepEqual(calls, ["auth"]);
   });
 }

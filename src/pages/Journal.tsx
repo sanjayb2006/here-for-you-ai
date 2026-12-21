@@ -1,9 +1,10 @@
+import { AskForReflection } from "@/components/AskForReflection";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, BookOpen, Plus, Loader2, X, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -29,7 +30,7 @@ const Journal = () => {
   const [content, setContent] = useState("");
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [lastInsight, setLastInsight] = useState<string | null>(null);
+  const [lastEntry, setLastEntry] = useState<string | null>(null);
 
   useEffect(() => {
     if (user) fetchEntries();
@@ -37,44 +38,25 @@ const Journal = () => {
 
   const fetchEntries = async () => {
     const { data, error } = await supabase
-      .from("journal_entries" as any)
+      .from("journal_entries")
       .select("*")
       .order("created_at", { ascending: false })
       .limit(50);
     if (error) toast.error("Failed to load journal entries");
-    else setEntries((data as any as JournalEntry[]) || []);
+    else setEntries(data || []);
     setLoading(false);
   };
 
   const handleSave = async () => {
-    if (!content.trim() || !user) return;
+    if (!content.trim() || !user || saving) return;
     setSaving(true);
 
     try {
-      // Get AI insight
-      let aiInsight: string | null = null;
-      try {
-        const { data } = await supabase.functions.invoke("wah-chat", {
-          body: {
-            messages: [{ role: "user", content: `The user wrote this journal entry: "${content.trim().slice(0, 500)}". Give one short, warm insight (1-2 sentences) about what they might be processing. Be empathetic and supportive. Don't repeat what they said.` }],
-            botType: "therapist",
-          },
-        });
-        if (data?.reply) aiInsight = data.reply;
-      } catch {
-        // Skip AI insight on error
-      }
-
-      const { error } = await supabase.from("journal_entries" as any).insert({
-        user_id: user.id,
-        content: content.trim(),
-        mood_tag: selectedTag,
-        ai_insight: aiInsight,
-      } as any);
-
-      if (error) throw error;
-
-      setLastInsight(aiInsight);
+      const { data, error } = await supabase.from("journal_entries").insert({
+        user_id: user.id, content: content.trim(), mood_tag: selectedTag,
+      }).select("id").single();
+      if (error || !data) throw error;
+      setLastEntry(data.id);
       setContent("");
       setSelectedTag(null);
       setIsWriting(false);
@@ -100,23 +82,7 @@ const Journal = () => {
       </header>
 
       <main className="relative z-10 flex-1 p-4 space-y-4 max-w-2xl mx-auto w-full">
-        {/* AI Insight from last save */}
-        {lastInsight && (
-          <Card className="border-accent/20 bg-card/50 animate-in fade-in slide-in-from-bottom-2 duration-500">
-            <CardContent className="py-3">
-              <div className="flex items-start gap-2.5">
-                <Lightbulb className="h-4 w-4 text-primary flex-shrink-0 mt-0.5" />
-                <div className="flex-1">
-                  <p className="text-sm text-foreground/80 leading-relaxed">{lastInsight}</p>
-                </div>
-                <button onClick={() => setLastInsight(null)} className="text-muted-foreground hover:text-foreground">
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
+        <p className="text-sm text-muted-foreground">Saving stores your entry in your WAH account without sending it to AI.</p>
         {!isWriting ? (
           <Button
             onClick={() => setIsWriting(true)}
@@ -128,6 +94,7 @@ const Journal = () => {
           <Card className="border-border/50 bg-card/70 backdrop-blur-sm">
             <CardContent className="py-4 space-y-4">
               <Textarea
+                disabled={saving}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
                 placeholder="Write freely... this is your private space 💜"
@@ -153,7 +120,7 @@ const Journal = () => {
                 </div>
               </div>
               <div className="flex gap-2">
-                <Button variant="outline" onClick={() => { setIsWriting(false); setContent(""); setSelectedTag(null); }} className="flex-1">
+                <Button variant="outline" disabled={saving} onClick={() => { setIsWriting(false); setContent(""); setSelectedTag(null); }} className="flex-1">
                   Cancel
                 </Button>
                 <Button onClick={handleSave} disabled={saving || !content.trim()} className="flex-1 bg-gradient-to-r from-primary to-secondary hover:opacity-90">
@@ -188,6 +155,16 @@ const Journal = () => {
                     )}
                   </div>
                   <p className="text-sm text-foreground/90 whitespace-pre-wrap leading-relaxed">{entry.content}</p>
+                  {entry.id === lastEntry && (
+                    <div className="mt-3 space-y-2">
+                      <AskForReflection scope="journal" mode="therapist"
+                        label="Reflect with AI · first 500 characters"
+                        prompt={`Offer a brief, supportive, non-diagnostic reflection on this journal excerpt: ${entry.content.slice(0, 500)}`} />
+                      <button aria-label="Dismiss reflection" onClick={() => setLastEntry(null)} className="text-xs inline-flex items-center gap-1 text-muted-foreground">
+                        <X className="h-3 w-3" /> Dismiss
+                      </button>
+                    </div>
+                  )}
                   {entry.ai_insight && (
                     <div className="mt-3 pt-3 border-t border-border/30 flex items-start gap-2">
                       <Lightbulb className="h-3.5 w-3.5 text-primary flex-shrink-0 mt-0.5" />

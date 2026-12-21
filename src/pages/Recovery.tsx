@@ -1,3 +1,5 @@
+import { AiGate } from "@/components/AiPermissions";
+import { requestAi, aiErrorText } from "@/lib/request-ai";
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Flame, Loader2, Send } from "lucide-react";
@@ -34,38 +36,21 @@ const Recovery = () => {
   }, [user]);
 
   const handleCustomSubmit = async () => {
-    if (!user || !customDescription.trim()) return;
+    if (!user || customLoading || !customDescription.trim()) return;
     setCustomLoading(true);
     try {
-      // Generate AI plan
-      const { data: aiData } = await supabase.functions.invoke('recovery-chat', {
-        body: {
-          messages: [{
-            role: "user",
-            content: `The user described their struggle: "${customDescription.trim()}". Create a brief, personalized recovery plan (4-5 bullet points) based on general addiction recovery frameworks. Be warm and non-judgmental.`,
-          }],
-          addictionType: 'custom',
-        },
+      const plan = await requestAi(user.id, "recovery", "custom", [{
+        role: "user",
+        content: `Create a short, compassionate habit support plan for this description: ${customDescription.trim()}`,
+      }]);
+      const { error } = await supabase.rpc("save_custom_recovery_plan", {
+        p_description: customDescription.trim(), p_plan: plan,
       });
-
-      // Save custom plan
-      await supabase.from('custom_recovery_plans' as any).insert({
-        user_id: user.id,
-        description: customDescription.trim(),
-        ai_plan: aiData?.reply || null,
-        addiction_label: customDescription.trim().slice(0, 50),
-      } as any);
-
-      // Create recovery program
-      await supabase.from('recovery_programs').insert({
-        user_id: user.id,
-        addiction_type: 'custom',
-      } as any);
-
+      if (error) { toast.error("Could not save the plan. Your description is still here."); return; }
       toast.success("Your personalized recovery plan has been created 💜");
       navigate('/recovery/custom');
-    } catch {
-      toast.error("Something went wrong. Please try again.");
+    } catch (e) {
+      toast.error(aiErrorText(e));
     } finally {
       setCustomLoading(false);
     }
@@ -154,7 +139,11 @@ const Recovery = () => {
                     <p className="text-sm text-muted-foreground">We'll create a personalized plan just for you</p>
                   </div>
                 </div>
+                {programs.custom && <Link to="/recovery/custom" className="block underline">Open saved plan</Link>}
+                <AiGate scope="recovery">
                 <Textarea
+                  disabled={customLoading}
+                  maxLength={7500}
                   placeholder="Describe what you're struggling with in your own words... (e.g., 'I can't stop biting my nails when I'm stressed' or 'I keep overeating at night')"
                   value={customDescription}
                   onChange={e => setCustomDescription(e.target.value)}
@@ -162,6 +151,7 @@ const Recovery = () => {
                 />
                 <div className="flex gap-2">
                   <Button
+                    disabled={customLoading}
                     variant="outline"
                     onClick={(e) => { e.stopPropagation(); setShowCustom(false); setCustomDescription(""); }}
                     size="sm"
@@ -175,9 +165,10 @@ const Recovery = () => {
                     className="bg-gradient-to-r from-purple-500/80 to-indigo-500/80"
                   >
                     {customLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />}
-                    Create My Plan
+                    Create with AI
                   </Button>
                 </div>
+                </AiGate>
               </div>
             )}
           </div>

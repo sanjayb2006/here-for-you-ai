@@ -444,7 +444,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      record_recovery_checkin: {
+        Args: { p_program: string; p_feeling: string; p_zone: string }
+        Returns: boolean
+      }
+      save_custom_recovery_plan: {
+        Args: { p_description: string; p_plan: string }
+        Returns: undefined
+      }
+      ai_choices: { Args: Record<PropertyKey, never>; Returns: Json }
+      set_ai_choice: {
+        Args: { p_scope: string; p_enabled: boolean; p_version: number }
+        Returns: boolean
+      }
+      reserve_ai_request: {
+        Args: { p_scope: string; p_version: number }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never

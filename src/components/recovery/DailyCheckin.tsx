@@ -1,3 +1,4 @@
+import { AskForReflection } from "@/components/AskForReflection";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,7 +21,7 @@ const feelings = [
 
 const DailyCheckin = ({ programId, addictionType, accentText, alreadyCheckedIn, onCheckinComplete }: DailyCheckinProps) => {
   const [loading, setLoading] = useState(false);
-  const [response, setResponse] = useState<string | null>(null);
+  const [savedFeeling, setSavedFeeling] = useState<string | null>(null);
   const { user } = useAuth();
 
   const handleCheckin = async (feeling: string) => {
@@ -28,29 +29,13 @@ const DailyCheckin = ({ programId, addictionType, accentText, alreadyCheckedIn, 
     setLoading(true);
 
     try {
-      // Get AI response
-      const { data: aiData, error: aiError } = await supabase.functions.invoke('recovery-chat', {
-        body: {
-          messages: [{ role: "user", content: `Daily check-in: I'm feeling "${feeling}" about my ${addictionType.replace('_', ' ')} recovery today. Give me a brief, supportive response.` }],
-          addictionType,
-        },
+      const { data: recorded, error } = await supabase.rpc("record_recovery_checkin", {
+        p_program: programId, p_feeling: feeling,
+        p_zone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
       });
-
-      const aiResponse = aiError ? "You're doing great by checking in. Keep going 💜" : aiData.reply;
-
-      await supabase.from('recovery_checkins').insert({
-        user_id: user.id,
-        program_id: programId,
-        feeling,
-        ai_response: aiResponse,
-      } as any);
-
-      // Update streak
-      await supabase.from('recovery_programs').update({
-        last_checkin_date: new Date().toISOString().split('T')[0],
-      } as any).eq('id', programId);
-
-      setResponse(aiResponse);
+      if (error) throw error;
+      if (recorded) setSavedFeeling(feeling);
+      else toast.info("This program already has a check-in for today.");
       onCheckinComplete();
     } catch {
       toast.error("Couldn't save your check-in. Please try again.");
@@ -59,18 +44,17 @@ const DailyCheckin = ({ programId, addictionType, accentText, alreadyCheckedIn, 
     }
   };
 
-  if (alreadyCheckedIn || response) {
+  if (alreadyCheckedIn || savedFeeling) {
     return (
       <div className="bg-card/60 backdrop-blur-sm border border-border/50 rounded-2xl p-6 space-y-3">
         <h3 className="font-semibold text-foreground flex items-center gap-2">
           <Heart className={`h-5 w-5 ${accentText}`} />
           Today's Check-in
         </h3>
-        {response ? (
-          <p className="text-sm text-muted-foreground leading-relaxed">{response}</p>
-        ) : (
-          <p className="text-sm text-muted-foreground">You've already checked in today ✅</p>
-        )}
+        <p className="text-sm text-muted-foreground">Today's check-in is saved.</p>
+        {savedFeeling && <AskForReflection scope="recovery" mode={addictionType}
+          label="Share this check-in with recovery AI"
+          prompt={`My ${addictionType.replace("_", " ")} recovery check-in is "${savedFeeling}". Offer a brief supportive response.`} />}
       </div>
     );
   }

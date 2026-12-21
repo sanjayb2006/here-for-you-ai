@@ -23,24 +23,25 @@ const Home = () => {
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [checkingOnboarding, setCheckingOnboarding] = useState(true);
 
+  const userId = user?.id;
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       setCheckingOnboarding(false);
       return;
     }
-    // Check if onboarding is completed
+    // Only show onboarding when the lookup succeeds. Keep private tools available on errors.
     supabase
       .from("user_onboarding")
       .select("completed")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .maybeSingle()
-      .then(({ data }) => {
-        if (!data || !data.completed) {
+      .then(({ data, error }) => {
+        if (!error && !data?.completed) {
           setShowOnboarding(true);
         }
         setCheckingOnboarding(false);
       });
-  }, [user]);
+  }, [userId]);
 
   const handleSignOut = async () => {
     await signOut();

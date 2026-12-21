@@ -1,8 +1,11 @@
+import { Dialog, DialogContent, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
+import { AiGate } from "@/components/AiPermissions";
+import { requestAi, aiErrorText } from "@/lib/request-ai";
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Link } from "react-router-dom";
-import { ArrowLeft, Send } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { History, ArrowLeft, Send } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -41,10 +44,13 @@ const botConfig = {
 
 const Chat = () => {
   const { user } = useAuth();
-  const [botType, setBotType] = useState<BotType>("friend");
+  const requested = useLocation().state?.persona;
+  const initial: BotType = requested === "parent" || requested === "therapist" ? requested : "friend";
+  const [botType, setBotType] = useState<BotType>(initial);
   const [messages, setMessages] = useState<Message[]>([
-    { role: "assistant", content: botConfig.friend.greeting },
+    { role: "assistant", content: botConfig[initial].greeting },
   ]);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -62,7 +68,8 @@ const Chat = () => {
   };
 
   const saveMessage = async (sid: string, role: string, content: string) => {
-    await supabase.from("messages").insert({ session_id: sid, role, content });
+    const { error } = await supabase.from("messages").insert({ session_id: sid, role, content });
+    if (error) throw error;
   };
 
   const updateSessionTitle = async (sid: string, title: string) => {
@@ -70,6 +77,8 @@ const Chat = () => {
   };
 
   const handleBotChange = (newBotType: BotType) => {
+    if (isLoading) return;
+    setInput("");
     setBotType(newBotType);
     setSessionId(null);
     setIsReadOnly(false);
@@ -77,56 +86,62 @@ const Chat = () => {
   };
 
   const handleNewChat = () => {
+    if (isLoading) return;
+    setHistoryOpen(false);
+    setInput("");
     setSessionId(null);
     setIsReadOnly(false);
     setMessages([{ role: "assistant", content: botConfig[botType].greeting }]);
   };
 
   const handleSelectSession = async (sid: string) => {
-    const { data: sessionData } = await supabase.from("chat_sessions").select("persona").eq("id", sid).single();
-    const { data: msgs } = await supabase.from("messages").select("role, content").eq("session_id", sid).order("created_at", { ascending: true });
-    if (sessionData) setBotType(sessionData.persona as BotType);
-    setSessionId(sid);
-    setIsReadOnly(true);
-    setMessages((msgs as Message[]) || []);
+    if (isLoading) return;
+    setHistoryOpen(false);
+    setIsLoading(true);
+    try {
+      const [session, history] = await Promise.all([
+        supabase.from("chat_sessions").select("persona").eq("id", sid).single(),
+        supabase.from("messages").select("role, content").eq("session_id", sid).order("created_at", { ascending: true }),
+      ]);
+      if (session.error || history.error || !session.data) throw new Error();
+      const persona = session.data.persona;
+      setBotType(persona === "parent" || persona === "therapist" ? persona : "friend");
+      setSessionId(sid);
+      setIsReadOnly(true);
+      setInput("");
+      setMessages((history.data as Message[]) || []);
+    } catch {
+      toast({ title: "Could not load this conversation.", variant: "destructive" });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleSend = async () => {
-    if (!input.trim() || isLoading || isReadOnly) return;
+    if (!input.trim() || isLoading || isReadOnly || !user) return;
     const userMessage = input.trim();
-    setInput("");
-
+    setIsLoading(true);
     let sid = sessionId;
-    if (!sid) {
-      try {
+    let saved = false;
+    try {
+      if (!sid) {
         sid = await createSession(botType);
         setSessionId(sid);
         await saveMessage(sid, "assistant", botConfig[botType].greeting);
-      } catch {
-        toast({ title: "Error", description: "Failed to start session", variant: "destructive" });
-        return;
       }
-    }
-
-    setMessages((prev) => [...prev, { role: "user", content: userMessage }]);
-    setIsLoading(true);
-    await saveMessage(sid, "user", userMessage);
-
-    if (messages.length <= 1) {
-      const title = userMessage.length > 40 ? userMessage.slice(0, 40) + "…" : userMessage;
-      updateSessionTitle(sid, title);
-    }
-
-    try {
-      const { data, error } = await supabase.functions.invoke("wah-chat", {
-        body: { messages: [...messages, { role: "user", content: userMessage }], botType },
-      });
-      if (error) throw error;
-      if (typeof data?.reply !== "string" || !data.reply.trim()) throw new Error("Invalid reply");
-      setMessages((prev) => [...prev, { role: "assistant", content: data.reply }]);
-      await saveMessage(sid, "assistant", data.reply);
-    } catch {
-      toast({ title: "Connection Error", description: "I'm having trouble connecting right now. Please try again.", variant: "destructive" });
+      await saveMessage(sid, "user", userMessage);
+      saved = true;
+      setInput("");
+      const next: Message[] = [...messages, { role: "user", content: userMessage }];
+      setMessages(next);
+      if (messages.length <= 1) void updateSessionTitle(sid, "Chat · " + new Date().toLocaleString());
+      const reply = await requestAi(user.id, "chat", botType, next);
+      setMessages([...next, { role: "assistant", content: reply }]);
+      const { error } = await supabase.from("messages").insert({ session_id: sid, role: "assistant", content: reply });
+      if (error) toast({ title: "The reply could not be saved.", variant: "destructive" });
+    } catch (e) {
+      toast({ title: saved ? "Message saved" : "Message not saved",
+        description: saved ? aiErrorText(e) : "Please try again.", variant: "destructive" });
     } finally {
       setIsLoading(false);
     }
@@ -137,23 +152,35 @@ const Chat = () => {
   };
 
   return (
-    <div className="h-screen flex bg-background relative page-enter">
+    <div className="h-[100dvh] flex bg-background relative page-enter">
       <AnimatedBackground subtle />
-      <div className="hidden md:block">
+      <div className="hidden md:flex">
         <ChatHistory currentSessionId={sessionId} onSelectSession={handleSelectSession} onNewChat={handleNewChat} />
       </div>
       <div className="flex-1 flex flex-col min-w-0 relative z-10">
         {/* Header */}
         <div className="bg-card/60 backdrop-blur-md border-b border-border/50 p-3 md:p-4">
           <div className="max-w-4xl mx-auto flex items-center justify-between">
-            <Link to="/"><Button variant="ghost" size="sm"><ArrowLeft className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Home</span></Button></Link>
+            <Link to="/" aria-label="Home"><Button variant="ghost" size="sm"><ArrowLeft className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Home</span></Button></Link>
+            <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
+              <DialogTrigger asChild>
+                <Button className="md:hidden" variant="ghost" size="icon" disabled={isLoading} aria-label="Chat history">
+                  <History className="h-5 w-5" />
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="w-[94vw] max-h-[85dvh] overflow-y-auto">
+                <DialogTitle>Chat history</DialogTitle>
+                <DialogDescription>Choose a conversation to read it.</DialogDescription>
+                <ChatHistory currentSessionId={sessionId} onSelectSession={handleSelectSession} onNewChat={handleNewChat} />
+              </DialogContent>
+            </Dialog>
             <div className="text-center flex-1">
               <h2 className="font-semibold text-base md:text-lg bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
                 Chat with Wah 💜
               </h2>
               {isReadOnly && <p className="text-xs text-muted-foreground">Viewing past conversation</p>}
             </div>
-            <div className="w-12 md:w-24" />
+            <Button variant="ghost" size="sm" onClick={handleNewChat} disabled={isLoading}>New chat</Button>
           </div>
 
           {!isReadOnly && (
@@ -214,6 +241,7 @@ const Chat = () => {
 
         {/* Input */}
         {!isReadOnly && (
+          <AiGate scope="chat">
           <div className="bg-card/60 backdrop-blur-md border-t border-border/50 p-3 md:p-4">
             <div className="max-w-4xl mx-auto flex gap-2 md:gap-3">
               <div className="flex-1 min-w-0 input-glow rounded-full">
@@ -221,6 +249,7 @@ const Chat = () => {
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyPress}
+                  maxLength={8000}
                   placeholder="Share what's on your mind..."
                   className="rounded-full border-border/50 bg-background/50 px-4 md:px-5"
                   disabled={isLoading}
@@ -236,6 +265,7 @@ const Chat = () => {
               </Button>
             </div>
           </div>
+          </AiGate>
         )}
       </div>
     </div>
