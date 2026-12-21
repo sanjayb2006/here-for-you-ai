@@ -1,3 +1,4 @@
+import { SupportLink } from "@/components/Support";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ const Auth = () => {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <SupportLink />
       </div>
     );
   }
@@ -185,8 +187,9 @@ const Auth = () => {
           <h1 className="text-3xl font-bold text-foreground">
             {isLogin ? "Welcome back" : "You're not alone"}
           </h1>
+          <SupportLink />
           <p className="text-muted-foreground">
-            {isLogin ? "Your mindspace is waiting" : "Let's build your safe space"}
+            {isLogin ? "Your mindspace is waiting" : "Create your WAH account"}
           </p>
         </div>
 

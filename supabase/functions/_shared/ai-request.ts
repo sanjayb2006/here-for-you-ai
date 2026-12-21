@@ -1,3 +1,6 @@
+import { routeSupport, withholdReply } from "./safety.ts";
+import { boundaries } from "./companion.ts";
+
 // Shared, dependency-free request boundary for the two WAH AI endpoints.
 type Message = { role: "user" | "assistant"; content: string };
 type Env = (name: string) => string | undefined;
@@ -205,6 +208,11 @@ export function createAiHandler(options: Options, dependencies: Dependencies) {
       // Fail closed before reading user content or accessing the provider.
       const identity = await verifyUser(req, dependencies.env, fetcher);
       const { messages, mode, scope } = validate(await readBody(req), options);
+      // Static help has no AI content, quota reservation or provider dependency.
+      const previous = messages[messages.length - 2];
+      const support = routeSupport(messages[messages.length - 1].content,
+        previous?.role === "assistant" ? previous.content : "");
+      if (support) return json({ support });
       const apiKey = dependencies.env("LOVABLE_API_KEY");
       if (!apiKey) throw new RequestError(503, "AI support is temporarily unavailable.");
       await reserve(identity, scope, fetcher);
@@ -213,7 +221,7 @@ export function createAiHandler(options: Options, dependencies: Dependencies) {
         headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
         body: JSON.stringify({
           model: "google/gemini-2.5-flash",
-          messages: [{ role: "system", content: options.prompt(mode) }, ...messages],
+          messages: [{ role: "system", content: options.prompt(mode) + "\n" + boundaries }, ...messages],
         }),
         signal: AbortSignal.timeout(45000),
         redirect: "error",
@@ -226,6 +234,7 @@ export function createAiHandler(options: Options, dependencies: Dependencies) {
         throw new RequestError(502, "I'm having trouble connecting right now. Please try again.");
       }
       const reply = extractReply(await response.json().catch(() => null));
+      if (withholdReply(reply)) return json({ support: "unavailable" });
       return json({ reply });
     } catch (error) {
       // Never log the token, request/response body, user identity, or upstream error text.

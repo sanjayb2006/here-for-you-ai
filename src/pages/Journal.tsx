@@ -1,3 +1,4 @@
+import { SupportLink } from "@/components/Support";
 import { AskForReflection } from "@/components/AskForReflection";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -79,6 +80,7 @@ const Journal = () => {
         <h1 className="text-xl font-semibold flex items-center gap-2">
           <BookOpen className="h-5 w-5 text-primary" /> Journal
         </h1>
+        <div className="ml-auto"><SupportLink /></div>
       </header>
 
       <main className="relative z-10 flex-1 p-4 space-y-4 max-w-2xl mx-auto w-full">

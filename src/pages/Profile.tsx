@@ -1,3 +1,4 @@
+import { SupportLink } from "@/components/Support";
 import { AiSettings } from "@/components/AiPermissions";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -116,8 +117,8 @@ const Profile = () => {
 
   const personaLabels: Record<string, string> = {
     friend: "💙 Caring Friend",
-    parent: "💛 Loving Parent",
-    therapist: "💜 Friendly Therapist",
+    parent: "💛 Gentle Mentor",
+    therapist: "💜 Reflective Guide",
   };
 
   return (
@@ -130,6 +131,7 @@ const Profile = () => {
         <h1 className="text-xl font-semibold flex items-center gap-2">
           <User className="h-5 w-5 text-primary" /> Profile
         </h1>
+        <div className="ml-auto"><SupportLink /></div>
       </header>
 
       <main className="relative z-10 flex-1 p-4 space-y-4 max-w-2xl mx-auto w-full">

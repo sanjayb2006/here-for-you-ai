@@ -1,3 +1,4 @@
+import { SupportLink } from "@/components/Support";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,9 +23,9 @@ const needs = [
 ];
 
 const personas = [
-  { value: "friend", label: "Caring Friend", emoji: "💙", desc: "Casual, warm, always here" },
-  { value: "parent", label: "Loving Parent", emoji: "💛", desc: "Gentle, protective, safe" },
-  { value: "therapist", label: "Friendly Therapist", emoji: "💜", desc: "Calm, thoughtful, professional" },
+  { value: "friend", label: "Caring Friend", emoji: "💙", desc: "Casual, warm, encouraging" },
+  { value: "parent", label: "Gentle Mentor", emoji: "💛", desc: "Gentle, patient, supportive" },
+  { value: "therapist", label: "Reflective Guide", emoji: "💜", desc: "Calm, thoughtful, curious" },
 ];
 
 const readySubtext: Record<string, string> = {
@@ -75,7 +76,7 @@ const OnboardingFlow = ({ onComplete }: { onComplete: () => void }) => {
     <div key="welcome" className="flex flex-col items-center justify-center text-center space-y-6 animate-in fade-in duration-700">
       <p className="text-5xl">🌱</p>
       <h1 className="text-3xl md:text-4xl font-bold text-foreground">You're not alone</h1>
-      <p className="text-muted-foreground text-lg max-w-sm">WAH is your safe space. No judgment, ever.</p>
+      <p className="text-muted-foreground text-lg max-w-sm">WAH offers optional AI conversation. It can make mistakes and can’t provide emergency care.</p>
       <Button
         onClick={() => setStep(1)}
         className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 px-8 py-3"
@@ -145,7 +146,7 @@ const OnboardingFlow = ({ onComplete }: { onComplete: () => void }) => {
 
     // Screen 3: Persona
     <div key="persona" className="flex flex-col items-center text-center space-y-6 animate-in fade-in duration-500">
-      <h2 className="text-2xl font-bold text-foreground">Who do you want to talk to?</h2>
+      <h2 className="text-2xl font-bold text-foreground">Which AI style would you prefer?</h2>
       <div className="space-y-3 max-w-sm w-full">
         {personas.map((p) => (
           <button
@@ -217,6 +218,7 @@ const OnboardingFlow = ({ onComplete }: { onComplete: () => void }) => {
           </button>
         )}
 
+        <div className="text-center mb-3"><SupportLink /></div>
         {screens[step]}
         {saveError && <p role="alert" className="text-center text-sm mt-3">Couldn’t save your choices. Retry or skip for now.</p>}
         <div className="text-center mt-5">

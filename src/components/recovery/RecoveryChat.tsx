@@ -1,3 +1,5 @@
+import { SupportPanel, SupportLink } from "@/components/Support";
+import { chatSupport, SupportRequired, type SupportKind } from "@/lib/support";
 import { AiGate } from "@/components/AiPermissions";
 import { requestAi, aiErrorText } from "@/lib/request-ai";
 import { useState, useRef, useEffect } from "react";
@@ -16,12 +18,13 @@ interface RecoveryChatProps {
   addictionType: AddictionType;
   accentText: string;
   borderColor: string;
-  emergencyMode?: boolean;
 }
 
-const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = false }: RecoveryChatProps) => {
+const RecoveryChat = ({ addictionType, accentText, borderColor }: RecoveryChatProps) => {
   const [failure, setFailure] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
+  const [support, setSupport] = useState<SupportKind | null>(null);
+  const [localChat, setLocalChat] = useState(false);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -45,11 +48,18 @@ const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = 
 
   const sendWithContent = async (content: string) => {
     if (!content.trim() || loading || !user) return;
+    const kind = chatSupport(content.trim(), messages, support);
+    setSupport(kind);
+    setLocalChat(Boolean(kind));
+    setFailure("");
+    if (kind) {
+      setInput("");
+      return;
+    }
 
     const userMsg: Message = { role: "user", content: content.trim() };
     const updatedMessages = [...messages, userMsg];
     setLoading(true);
-    setFailure("");
 
     try {
       let currentSessionId = sessionId;
@@ -88,6 +98,10 @@ const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = 
         if (error) setFailure("This reply could not be saved.");
       }
     } catch (e) {
+      if (e instanceof SupportRequired) {
+        setSupport(e.kind);
+        return;
+      }
       setFailure(aiErrorText(e));
     } finally {
       setLoading(false);
@@ -109,16 +123,19 @@ const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = 
     <AiGate scope="recovery">
     <div className={`bg-card/60 backdrop-blur-sm border ${borderColor} rounded-2xl flex flex-col h-[400px]`}>
       <div className="p-4 border-b border-border/30">
-        <h3 className={`font-semibold ${accentText} text-sm`}>
-          {emergencyMode ? "AI recovery chat" : "Recovery Companion"}
-        </h3>
+        <div className="flex flex-wrap items-center justify-between">
+          <h3 className={`font-semibold ${accentText} text-sm`}>
+            Recovery Companion
+          </h3>
+          <SupportLink />
+        </div>
         <p className="text-xs text-muted-foreground">AI support · not an emergency service</p>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-3">
-        {messages.length === 0 && !emergencyMode && (
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 space-y-3">
+        {messages.length === 0 && !support && (
           <p className="text-sm text-muted-foreground text-center py-8">
-            Hey, I'm here for you. Say anything — no judgment, ever 💜
+            I’m WAH, an AI companion. What would you like to talk about?
           </p>
         )}
         {messages.map((msg, i) => (
@@ -142,6 +159,7 @@ const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = 
           </div>
         )}
         {failure && <p role="alert" className="text-sm">{failure}</p>}
+        {support && <SupportPanel kind={support} onChange={setSupport} localChat={localChat} />}
         <div ref={messagesEndRef} />
       </div>
 
@@ -156,12 +174,13 @@ const RecoveryChat = ({ addictionType, accentText, borderColor, emergencyMode = 
             onChange={e => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
             maxLength={8000}
+            aria-label="Recovery chat message"
             placeholder="Type your message..."
-            className="flex-1 bg-background/50 border border-border/50 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring min-h-[40px] max-h-[96px] overflow-y-auto"
+            className="min-w-0 flex-1 bg-background/50 border border-border/50 rounded-lg px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-ring min-h-[40px] max-h-[96px] overflow-y-auto"
             disabled={loading}
             rows={1}
           />
-          <Button type="submit" size="icon" disabled={loading || !input.trim()} className="flex-shrink-0">
+          <Button aria-label="Send recovery message" type="submit" size="icon" disabled={loading || !input.trim()} className="flex-shrink-0">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
           </Button>
         </form>

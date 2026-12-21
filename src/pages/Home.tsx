@@ -1,3 +1,4 @@
+import { SupportLink } from "@/components/Support";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { MessageCircle, TrendingUp, Info, LogIn, LogOut, Shield, User, BookOpen, Wind } from "lucide-react";
@@ -52,6 +53,7 @@ const Home = () => {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <SupportLink />
       </div>
     );
   }
@@ -90,6 +92,7 @@ const Home = () => {
           <h1 className="text-5xl md:text-6xl font-bold bg-gradient-to-r from-primary via-primary-glow to-secondary bg-clip-text text-transparent text-glow">
             Wah
           </h1>
+          <SupportLink />
           <p className="text-xl text-foreground/70">
             Your Mindspace Companion 🌿
           </p>

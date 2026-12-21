@@ -1,3 +1,4 @@
+import { SupportLink } from "@/components/Support";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Heart, Brain, Sparkles } from "lucide-react";
@@ -28,7 +29,7 @@ const About = () => {
                 <p className="text-muted-foreground leading-relaxed">
                   Wah – We Are Here is a mental wellness chatbot built as a prototype for a mini project. 
                   It provides emotional support and friendly conversation to help you navigate your thoughts 
-                  and feelings in a safe, judgment-free space.
+                  and feelings at your own pace.
                 </p>
               </div>
             </div>
@@ -42,7 +43,7 @@ const About = () => {
                 <p className="text-muted-foreground leading-relaxed">
                   In this prototype phase, Wah offers empathetic conversation powered by AI. 
                   The chatbot is designed to listen, understand, and respond with warmth and care, 
-                  like a supportive friend who's always there for you.
+                  using a style you choose. AI can make mistakes.
                 </p>
               </div>
             </div>
@@ -66,6 +67,7 @@ const About = () => {
             </div>
 
             <div className="pt-4 border-t border-border">
+              <SupportLink />
               <p className="text-sm text-muted-foreground italic">
                 💜 Remember: Wah is here to support you, but it's not a replacement for professional 
                 mental health care. If you're experiencing a crisis, please reach out to a mental health 

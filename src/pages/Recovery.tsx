@@ -1,3 +1,5 @@
+import { SupportPanel, SupportLink } from "@/components/Support";
+import { SupportRequired, type SupportKind } from "@/lib/support";
 import { AiGate } from "@/components/AiPermissions";
 import { requestAi, aiErrorText } from "@/lib/request-ai";
 import { useState, useEffect } from "react";
@@ -17,6 +19,7 @@ const Recovery = () => {
   const [programs, setPrograms] = useState<Record<string, { streak_count: number; is_active: boolean }>>({});
   const [showCustom, setShowCustom] = useState(false);
   const [customDescription, setCustomDescription] = useState("");
+  const [support, setSupport] = useState<SupportKind | null>(null);
   const [customLoading, setCustomLoading] = useState(false);
 
   useEffect(() => {
@@ -37,6 +40,7 @@ const Recovery = () => {
 
   const handleCustomSubmit = async () => {
     if (!user || customLoading || !customDescription.trim()) return;
+    setSupport(null);
     setCustomLoading(true);
     try {
       const plan = await requestAi(user.id, "recovery", "custom", [{
@@ -50,7 +54,8 @@ const Recovery = () => {
       toast.success("Your personalized recovery plan has been created 💜");
       navigate('/recovery/custom');
     } catch (e) {
-      toast.error(aiErrorText(e));
+      if (e instanceof SupportRequired) setSupport(e.kind);
+      else toast.error(aiErrorText(e));
     } finally {
       setCustomLoading(false);
     }
@@ -67,6 +72,7 @@ const Recovery = () => {
         >
           <ArrowLeft className="h-4 w-4" /> Back
         </button>
+        <SupportLink />
 
         <div className="text-center space-y-3">
           <h1 className="text-3xl md:text-4xl font-bold text-foreground">You're not alone in this</h1>
@@ -153,7 +159,7 @@ const Recovery = () => {
                   <Button
                     disabled={customLoading}
                     variant="outline"
-                    onClick={(e) => { e.stopPropagation(); setShowCustom(false); setCustomDescription(""); }}
+                    onClick={(e) => { e.stopPropagation(); setShowCustom(false); setSupport(null); setCustomDescription(""); }}
                     size="sm"
                   >
                     Cancel
@@ -169,6 +175,7 @@ const Recovery = () => {
                   </Button>
                 </div>
                 </AiGate>
+                {support && <SupportPanel kind={support} onChange={setSupport} />}
               </div>
             )}
           </div>

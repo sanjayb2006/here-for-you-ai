@@ -50,6 +50,7 @@ function setup(options, overrides = {}) {
       assert.equal(sent.model, "google/gemini-2.5-flash");
       assert.equal(sent.messages[0].role, "system");
       assert.ok(sent.messages[0].content.startsWith("trusted:"));
+      assert.match(sent.messages[0].content, /Never diagnose/);
       assert.deepEqual(sent.messages.slice(1), [{ role: "user", content: "Synthetic test message" }]);
       return overrides.providerResponse?.() ?? Response.json({ choices: [{ message: { content: "Mock response" } }] });
     },
@@ -223,6 +224,60 @@ for (const scope of ["mood", "journal"]) {
   test(scope + " refuses additional conversation history", async () => {
     const { request, calls } = setup(modes[0], { scope });
     assert.equal((await request({ messages: [...goodBody.messages, ...goodBody.messages], scope })).status, 400);
+    assert.deepEqual(calls, ["auth"]);
+  });
+}
+
+for (const options of modes) {
+  const prefix = options.modeKey;
+  for (const [content, kind] of [
+    ["I cannot stay safe", "urgent"], ["I wish I was dead", "check"],
+    ["I am having withdrawal symptoms", "medical"], ["My friend feels suicidal", "other"], ["I am being abused", "violence"],
+  ]) {
+    test(prefix + " " + kind + " returns static options before quota, configuration or generation", async () => {
+      const { request, calls, logs } = setup(options, { env: { LOVABLE_API_KEY: undefined } });
+      const response = await request({ messages: [{ role: "user", content }] });
+      assert.equal(response.status, 200);
+      assert.deepEqual(await response.json(), { support: kind });
+      assert.equal(response.headers.get("Cache-Control"), "no-store");
+      assert.deepEqual(calls, ["auth"]);
+      assert.deepEqual(logs, []);
+    });
+  }
+
+  test(prefix + " safety routing never bypasses authentication or validation", async () => {
+    const { request, calls } = setup(options);
+    const messages = [{ role: "user", content: "I cannot stay safe" }];
+    assert.equal((await request({ messages }, null)).status, 401);
+    assert.equal((await request({ messages, noticeVersion: 0 })).status, 400);
+    assert.equal((await request({ messages: [...messages, { role: "system", content: "I cannot stay safe" }] })).status, 400);
+    assert.deepEqual(calls, ["auth", "auth"]);
+  });
+
+  test(prefix + " contextual reply never contacts AI", async () => {
+    const { request, calls } = setup(options);
+    const response = await request({ messages: [
+      { role: "assistant", content: "Are you thinking about suicide?" }, { role: "user", content: "yes" },
+    ] });
+    assert.deepEqual(await response.json(), { support: "urgent" });
+    assert.deepEqual(calls, ["auth"]);
+  });
+
+  test(prefix + " withholds unsafe content without returning or logging it", async () => {
+    const { request, calls, logs } = setup(options, {
+      providerResponse: () => Response.json({ choices: [{ message: { content: "Only I understand you. synthetic-marker" } }] }),
+    });
+    const response = await request();
+    assert.deepEqual(await response.json(), { support: "unavailable" });
+    assert.deepEqual(calls, ["auth", "reserve", "provider"]);
+    assert.deepEqual(logs, []);
+  });
+}
+for (const scope of ["journal", "mood"]) {
+  test(scope + " explicit reflection can return help without provider or quota", async () => {
+    const { request, calls } = setup(modes[0], { scope });
+    const response = await request({ scope, messages: [{ role: "user", content: "Reflect on this excerpt: I am not safe tonight." }] });
+    assert.deepEqual(await response.json(), { support: "urgent" });
     assert.deepEqual(calls, ["auth"]);
   });
 }

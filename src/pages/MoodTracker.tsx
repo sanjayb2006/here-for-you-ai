@@ -1,3 +1,4 @@
+import { SupportLink } from "@/components/Support";
 import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -106,6 +107,7 @@ const MoodTracker = () => {
           <TrendingUp className="h-5 w-5 text-primary" />
           <h1 className="text-xl font-semibold">Mood Tracker</h1>
         </div>
+        <div className="ml-auto"><SupportLink /></div>
       </header>
 
       <main className="relative z-10 flex-1 p-4 space-y-6 max-w-2xl mx-auto w-full">

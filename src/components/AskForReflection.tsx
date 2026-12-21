@@ -1,3 +1,5 @@
+import { SupportPanel } from "@/components/Support";
+import { SupportRequired, type SupportKind } from "@/lib/support";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,17 +16,20 @@ type Props = {
 // Mounting, saving, and granting permission never send entry content.
 export function AskForReflection({ scope, mode, prompt, label }: Props) {
   const { user } = useAuth();
+  const [support, setSupport] = useState<SupportKind | null>(null);
   const [busy, setBusy] = useState(false);
   const [reply, setReply] = useState("");
   const [error, setError] = useState("");
   const ask = async () => {
     if (!user || busy) return;
+    setSupport(null);
     setBusy(true);
     setError("");
     try {
       setReply(await requestAi(user.id, scope, mode, [{ role: "user", content: prompt }]));
     } catch (e) {
-      setError(aiErrorText(e));
+      if (e instanceof SupportRequired) setSupport(e.kind);
+      else setError(aiErrorText(e));
     } finally {
       setBusy(false);
     }
@@ -35,6 +40,7 @@ export function AskForReflection({ scope, mode, prompt, label }: Props) {
         <Button size="sm" variant="outline" className="h-auto whitespace-normal" onClick={ask} disabled={busy}>
           {busy ? "Requesting reflection…" : label}
         </Button>}
+      {support && <SupportPanel kind={support} onChange={setSupport} />}
       {error && <p role="alert">{error}</p>}
     </div>
   </AiGate>;

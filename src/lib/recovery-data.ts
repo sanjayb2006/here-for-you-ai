@@ -119,64 +119,27 @@ export const getDailyQuote = (type: string): string => {
   return quotes[dayOfYear % quotes.length];
 };
 
-// Community stories
-export const communityStories: Record<string, { quote: string; attribution: string }[]> = {
-  gambling: [
-    { quote: "I lost everything to online slots — my savings, my relationship, almost my home. It took hitting rock bottom to realize the 'next win' was never coming. 14 months clean now and I'm rebuilding. The freedom from that constant anxiety is worth more than any jackpot.", attribution: "Anonymous, 14 months clean" },
-    { quote: "I used to lie to everyone about where my money went. The shame was suffocating. Recovery taught me that asking for help isn't weakness — it's the bravest thing I've ever done. If you're reading this, you can do this too.", attribution: "Anonymous, 8 months clean" },
-    { quote: "Sports betting consumed every weekend. I couldn't watch a game without placing a bet. Now I watch games with my kids and actually enjoy them. That's the real win.", attribution: "Anonymous, 2 years clean" },
-  ],
-  social_media: [
-    { quote: "I was scrolling 6+ hours a day. I'd wake up and check my phone before I even said good morning to my partner. Cutting down to 30 minutes changed everything — I started reading books again, cooking real meals, having actual conversations.", attribution: "Anonymous, 4 months mindful" },
-    { quote: "Deleting Instagram was the hardest and best thing I did. I realized I was living for likes instead of living for me. Real life is so much better when you're actually present for it.", attribution: "Anonymous, 6 months phone-free" },
-    { quote: "I didn't go cold turkey — I just became intentional. I set time limits, unfollowed toxic accounts, and stopped using my phone in bed. Small changes, huge difference in my mental health.", attribution: "Anonymous, 1 year mindful" },
-  ],
-  pornography: [
-    { quote: "The shame was the worst part. I thought something was fundamentally wrong with me. Learning that this is a common struggle — and that recovery is possible — changed everything. 200 days and counting.", attribution: "Anonymous, 200 days clean" },
-    { quote: "Recovery isn't just about stopping. It's about understanding why I was escaping in the first place. With support, I've learned healthier ways to cope with loneliness and stress. It gets easier.", attribution: "Anonymous, 10 months clean" },
-    { quote: "I tried to quit dozens of times before it stuck. What finally worked was being kind to myself when I slipped up instead of spiraling into shame. Self-compassion was the key I was missing.", attribution: "Anonymous, 1 year clean" },
-  ],
-  substances: [
-    { quote: "I told myself 'just one drink' for years. It was never just one. Admitting I couldn't control it was terrifying, but it was also the moment my life started getting better. 500 days sober.", attribution: "Anonymous, 500 days sober" },
-    { quote: "Quitting smoking after 15 years felt impossible. But I took it one craving at a time. Each craving lasts about 15 minutes. I just had to get through 15 minutes. Now I've gotten through thousands of them.", attribution: "Anonymous, 3 years smoke-free" },
-    { quote: "Recovery gave me back my mornings, my clarity, my relationships. It gave me back myself. If you're thinking about starting — today is the best day to begin.", attribution: "Anonymous, 2 years clean" },
-  ],
-  custom: [
-    { quote: "Breaking a habit is hard, but living trapped by it is harder. Every day you try is a day you're choosing yourself.", attribution: "Anonymous" },
-    { quote: "I never thought I could change. But small, consistent steps added up to a completely different life.", attribution: "Anonymous" },
-  ],
-};
-
 // Resources per addiction type
 export const recoveryResources: Record<string, { title: string; url: string; desc: string }[]> = {
   gambling: [
-    { title: "National Council on Problem Gambling", url: "https://www.ncpgambling.org", desc: "Free helpline: 1-800-522-4700" },
     { title: "Gamblers Anonymous", url: "https://www.gamblersanonymous.org", desc: "Find local meetings and online support" },
     { title: "GamCare", url: "https://www.gamcare.org.uk", desc: "Free support, tools, and live chat" },
-    { title: "Book: 'The Easy Way to Stop Gambling'", url: "#", desc: "by Allen Carr — practical approach to quitting" },
   ],
   social_media: [
     { title: "Center for Humane Technology", url: "https://www.humanetech.com", desc: "Understanding tech's impact on mental health" },
     { title: "Digital Wellness Institute", url: "https://www.digitalwellnessinstitute.com", desc: "Research and resources for digital balance" },
     { title: "Screen Time Tools", url: "https://www.commonsensemedia.org", desc: "Practical tools for managing screen time" },
-    { title: "Book: 'Digital Minimalism'", url: "#", desc: "by Cal Newport — philosophy for tech-life balance" },
   ],
   pornography: [
     { title: "SMART Recovery", url: "https://www.smartrecovery.org", desc: "Science-based recovery support" },
-    { title: "Fortify Program", url: "https://www.joinfortify.com", desc: "Science-based recovery program" },
-    { title: "Your Brain on Porn", url: "https://www.yourbrainonporn.com", desc: "Understanding the science behind recovery" },
-    { title: "NoFap Community", url: "https://nofap.com", desc: "Peer support and accountability" },
   ],
   substances: [
-    { title: "SAMHSA Helpline", url: "https://www.samhsa.gov/find-help", desc: "Free helpline: 1-800-662-4357" },
     { title: "Alcoholics Anonymous", url: "https://www.aa.org", desc: "Find meetings and community support" },
     { title: "SMART Recovery", url: "https://www.smartrecovery.org", desc: "Science-based mutual support groups" },
-    { title: "Book: 'This Naked Mind'", url: "#", desc: "by Annie Grace — change your relationship with alcohol" },
   ],
   custom: [
     { title: "SMART Recovery", url: "https://www.smartrecovery.org", desc: "Science-based recovery for any addiction" },
     { title: "Psychology Today", url: "https://www.psychologytoday.com", desc: "Find a therapist near you" },
-    { title: "Crisis Text Line", url: "https://www.crisistextline.org", desc: "Text HOME to 741741 for free support" },
   ],
 };
 
@@ -208,7 +171,7 @@ export const weeklyProgramsByType: Record<string, {
         "Create your 'when urge hits' action plan with 3 specific alternatives",
         "Block all gambling apps and websites from your devices",
         "Practice urge surfing: sit with the craving for 15 min, notice it peak and fade",
-        "Talk to your AI companion about a moment you almost gave in",
+        "Reflect on a difficult moment and what helped you through it",
         "Weekly reflection: How much money did you save this week by not gambling?",
       ],
     },
@@ -234,7 +197,7 @@ export const weeklyProgramsByType: Record<string, {
         "Help someone else today — even a small act of kindness builds new identity",
         "Practice gratitude: list 5 things you have that gambling can't give you",
         "Set a financial goal for next month with the money you're saving",
-        "Share your 4-week milestone with your AI companion",
+        "Acknowledge your efforts this month in a way that feels right",
         "Write a commitment letter for the road ahead — include your triggers and your plan",
       ],
     },
@@ -246,7 +209,7 @@ export const weeklyProgramsByType: Record<string, {
       tasks: [
         "Check your phone's screen time report and write down total daily usage (5 min)",
         "Notice every time you pick up your phone today — just observe, don't judge",
-        "Learn how dopamine loops work in social media (your AI companion can explain)",
+        "Notice which notifications draw you back to your phone",
         "List 3 things you'd do with an extra hour each day if you weren't scrolling",
         "Try the 'phone pickup pause' — 3 deep breaths before unlocking your phone",
         "Set your phone to grayscale mode for the rest of today",
@@ -262,7 +225,7 @@ export const weeklyProgramsByType: Record<string, {
         "Set app time limits on your 2 most-used social apps",
         "Create phone-free zones: meals and bedroom are now off-limits",
         "Replace one scroll session with a 10-minute walk or reading",
-        "Talk to your AI companion about FOMO and what you're actually missing",
+        "Consider a time you felt left out and what you needed",
         "Weekly reflection: How many hours did you reduce compared to Week 1?",
       ],
     },
@@ -288,7 +251,7 @@ export const weeklyProgramsByType: Record<string, {
         "Curate your feeds intentionally — keep only what adds genuine value",
         "Practice gratitude for 3 real-world experiences you had this week",
         "Set a sustainable daily screen time target for next month",
-        "Share your progress with your AI companion — celebrate the wins",
+        "Notice one small change you feel good about",
         "Write your personal 'digital wellness' guidelines for the future",
       ],
     },
@@ -299,7 +262,7 @@ export const weeklyProgramsByType: Record<string, {
       title: "Radical Acceptance & Self-Compassion",
       tasks: [
         "Write yourself a compassionate letter: 'This doesn't define who I am' (5 min)",
-        "Learn about how pornography affects dopamine pathways (your AI companion can explain gently)",
+        "Notice what you feel before and after an urge",
         "Notice urges today without shame — just observe them like clouds passing",
         "Practice the difference between shame ('I am bad') and guilt ('I did something I don't want to')",
         "Do the HALT check — am I Hungry, Angry, Lonely, or Tired?",
@@ -316,16 +279,16 @@ export const weeklyProgramsByType: Record<string, {
         "Remove easy access: install content blockers on all devices",
         "Create your 'when urge hits' action plan — 3 things to do instead",
         "Practice urge surfing: ride the wave for 15 min, notice it peak and fade",
-        "Talk to your AI companion about a difficult moment — safely and judgment-free",
+        "Consider sharing a difficult moment with a person you trust",
         "Weekly reflection: What patterns are you seeing? When are you most vulnerable?",
       ],
     },
     {
       week: 3,
-      title: "Dopamine Detox & Healthy Rewards",
+      title: "Making time for things you enjoy",
       tasks: [
-        "Try a 'dopamine detox day' — engage only in naturally rewarding activities",
-        "Exercise for at least 20 minutes — this naturally restores dopamine balance",
+        "Make time for an activity you enjoy away from screens",
+        "Choose a form of movement that feels comfortable for you",
         "Journal: How is your self-image changing as you build this new habit?",
         "Practice self-compassion meditation for 10 minutes",
         "Connect with someone you trust today — even a casual conversation helps",
@@ -342,62 +305,8 @@ export const weeklyProgramsByType: Record<string, {
         "Practice seeing yourself as someone who has overcome, not someone who is broken",
         "List 5 things about yourself that have nothing to do with this struggle",
         "Set intentions for next month — what kind of person do you want to be?",
-        "Share your 4-week milestone with your AI companion — you deserve to celebrate",
+        "Acknowledge your efforts this month in a way that feels right — you deserve to celebrate",
         "Write a self-forgiveness letter and read it aloud to yourself",
-      ],
-    },
-  ],
-  substances: [
-    {
-      week: 1,
-      title: "Honest Assessment & Motivation Building",
-      tasks: [
-        "Write an honest assessment: how has substance use affected your life? (5 min)",
-        "Learn about the craving timeline — most cravings peak at 15-20 min then fade",
-        "Notice every craving today without acting — just observe and rate intensity (1-10)",
-        "List 3 people or things you'd show up better for without this substance",
-        "Practice 'play the tape forward' — imagine how you'll feel tomorrow if you use vs. don't",
-        "Build your sober toolkit: 3 people to call, 3 places to go, 3 things to do",
-        "Reflect: What are your reasons for change? Write your personal motivation statement",
-      ],
-    },
-    {
-      week: 2,
-      title: "Triggers, Cravings & Harm Reduction",
-      tasks: [
-        "Log every craving today — time, trigger, intensity, what you did about it",
-        "Identify your top 3 triggers (stress, social situations, boredom, certain people?)",
-        "Practice the HALT check — am I Hungry, Angry, Lonely, or Tired?",
-        "Remove substances and paraphernalia from your immediate environment",
-        "Create a crisis plan: what will you do in your most vulnerable moment?",
-        "Talk to your AI companion about the hardest part of this journey so far",
-        "Weekly reflection: What worked this week? What was hardest?",
-      ],
-    },
-    {
-      week: 3,
-      title: "Building a Recovery Lifestyle",
-      tasks: [
-        "Replace one time slot you'd normally use substances with a healthy activity",
-        "Exercise for at least 20 minutes — it naturally helps regulate mood and cravings",
-        "Practice the 'bookend' technique — set an intention in the morning, reflect at night",
-        "Connect with someone supportive today — isolation is fuel for addiction",
-        "Journal: How do you feel physically and mentally compared to Week 1?",
-        "Try a new hobby or revisit something you enjoyed before substances took over",
-        "Plan your strategy for a social situation where substances will be present",
-      ],
-    },
-    {
-      week: 4,
-      title: "Relapse Prevention & Long-Term Vision",
-      tasks: [
-        "Revisit your motivation statement from Week 1 — has it grown stronger?",
-        "Identify your top 3 warning signs that a relapse might be approaching",
-        "Write your relapse prevention plan: triggers, early signs, and action steps",
-        "Practice gratitude: list 5 positive changes since you started this journey",
-        "Set a health or life goal for next month that sobriety makes possible",
-        "Share your 4-week milestone with your AI companion — this is real progress",
-        "Write a letter to yourself for a hard day — something you can read when tempted",
       ],
     },
   ],
@@ -424,7 +333,7 @@ export const weeklyProgramsByType: Record<string, {
         "Create a 'when urge hits' action plan with 3 alternatives",
         "Practice the HALT check (Hungry, Angry, Lonely, Tired)",
         "Find one healthy replacement activity you actually enjoy",
-        "Talk to your AI companion about a difficult moment",
+        "Write down one thing that helped you through a difficult moment",
         "Weekly reflection: What patterns do you see?",
       ],
     },
@@ -450,7 +359,7 @@ export const weeklyProgramsByType: Record<string, {
         "Help someone else (even a small act of kindness)",
         "Practice gratitude — list 5 things you're thankful for",
         "Set a goal for next month related to your recovery",
-        "Share your 4-week milestone with your AI companion",
+        "Acknowledge your efforts this month in a way that feels right",
         "Write a commitment letter to yourself for the road ahead",
       ],
     },

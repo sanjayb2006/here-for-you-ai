@@ -1,3 +1,5 @@
+import { SupportPanel, SupportLink } from "@/components/Support";
+import { chatSupport, withholdReply, SupportRequired, type SupportKind } from "@/lib/support";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
 import { AiGate } from "@/components/AiPermissions";
 import { requestAi, aiErrorText } from "@/lib/request-ai";
@@ -18,23 +20,23 @@ type BotType = "friend" | "parent" | "therapist";
 const botConfig = {
   friend: {
     name: "Caring Friend",
-    greeting: "Hi there! 👋 I'm Wah, your mindspace companion. I'm here to listen and support you. How are you feeling today?",
+    greeting: "Hi there! 👋 I'm WAH, an AI companion. I'm here to listen and support you. How are you feeling today?",
     emoji: "💙",
     color: "from-secondary to-blue-400",
     accent: "border-secondary/40",
     desc: "I'm here to listen, no judgment",
   },
   parent: {
-    name: "Loving Parent",
-    greeting: "Hello sweetheart 💜 I'm here for you, just like a parent would be. You can share anything with me. How are you doing today?",
+    name: "Gentle Mentor",
+    greeting: "Hi, I’m WAH, an AI companion. We can take this slowly. How are you doing today?",
     emoji: "💛",
     color: "from-amber-500 to-orange-400",
     accent: "border-amber-500/40",
-    desc: "You're safe here, always",
+    desc: "We can take this slowly",
   },
   therapist: {
-    name: "Friendly Therapist",
-    greeting: "Welcome 🌿 I'm here to provide a safe, supportive space for you. Let's work through things together. What's on your mind today?",
+    name: "Reflective Guide",
+    greeting: "Welcome. I’m WAH, an AI companion. What would you like to reflect on?",
     emoji: "💚",
     color: "from-emerald-500 to-teal-400",
     accent: "border-emerald-500/40",
@@ -51,6 +53,8 @@ const Chat = () => {
     { role: "assistant", content: botConfig[initial].greeting },
   ]);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [support, setSupport] = useState<SupportKind | null>(null);
+  const [localChat, setLocalChat] = useState(false);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -78,6 +82,7 @@ const Chat = () => {
 
   const handleBotChange = (newBotType: BotType) => {
     if (isLoading) return;
+    setSupport(null);
     setInput("");
     setBotType(newBotType);
     setSessionId(null);
@@ -87,6 +92,7 @@ const Chat = () => {
 
   const handleNewChat = () => {
     if (isLoading) return;
+    setSupport(null);
     setHistoryOpen(false);
     setInput("");
     setSessionId(null);
@@ -96,6 +102,7 @@ const Chat = () => {
 
   const handleSelectSession = async (sid: string) => {
     if (isLoading) return;
+    setSupport(null);
     setHistoryOpen(false);
     setIsLoading(true);
     try {
@@ -109,7 +116,10 @@ const Chat = () => {
       setSessionId(sid);
       setIsReadOnly(true);
       setInput("");
-      setMessages((history.data as Message[]) || []);
+      setMessages(((history.data as Message[]) || []).map(message =>
+        message.role === "assistant" && withholdReply(message.content)
+          ? { ...message, content: "WAH hid this earlier AI reply because it may be unreliable." }
+          : message));
     } catch {
       toast({ title: "Could not load this conversation.", variant: "destructive" });
     } finally {
@@ -120,6 +130,13 @@ const Chat = () => {
   const handleSend = async () => {
     if (!input.trim() || isLoading || isReadOnly || !user) return;
     const userMessage = input.trim();
+    const kind = chatSupport(userMessage, messages, support);
+    setSupport(kind);
+    setLocalChat(Boolean(kind));
+    if (kind) {
+      setInput("");
+      return;
+    }
     setIsLoading(true);
     let sid = sessionId;
     let saved = false;
@@ -140,6 +157,10 @@ const Chat = () => {
       const { error } = await supabase.from("messages").insert({ session_id: sid, role: "assistant", content: reply });
       if (error) toast({ title: "The reply could not be saved.", variant: "destructive" });
     } catch (e) {
+      if (e instanceof SupportRequired) {
+        setSupport(e.kind);
+        return;
+      }
       toast({ title: saved ? "Message saved" : "Message not saved",
         description: saved ? aiErrorText(e) : "Please try again.", variant: "destructive" });
     } finally {
@@ -160,7 +181,7 @@ const Chat = () => {
       <div className="flex-1 flex flex-col min-w-0 relative z-10">
         {/* Header */}
         <div className="bg-card/60 backdrop-blur-md border-b border-border/50 p-3 md:p-4">
-          <div className="max-w-4xl mx-auto flex items-center justify-between">
+          <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between">
             <Link to="/" aria-label="Home"><Button variant="ghost" size="sm"><ArrowLeft className="mr-2 h-4 w-4" /><span className="hidden sm:inline">Home</span></Button></Link>
             <Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
               <DialogTrigger asChild>
@@ -176,10 +197,11 @@ const Chat = () => {
             </Dialog>
             <div className="text-center flex-1">
               <h2 className="font-semibold text-base md:text-lg bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
-                Chat with Wah 💜
+                WAH · AI chat
               </h2>
               {isReadOnly && <p className="text-xs text-muted-foreground">Viewing past conversation</p>}
             </div>
+            <SupportLink />
             <Button variant="ghost" size="sm" onClick={handleNewChat} disabled={isLoading}>New chat</Button>
           </div>
 
@@ -235,6 +257,7 @@ const Chat = () => {
                 </div>
               </div>
             )}
+            {support && <SupportPanel kind={support} onChange={setSupport} localChat={localChat} />}
             <div ref={messagesEndRef} />
           </div>
         </div>
@@ -250,12 +273,14 @@ const Chat = () => {
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleKeyPress}
                   maxLength={8000}
+                  aria-label="Chat message"
                   placeholder="Share what's on your mind..."
                   className="rounded-full border-border/50 bg-background/50 px-4 md:px-5"
                   disabled={isLoading}
                 />
               </div>
               <Button
+                aria-label="Send chat message"
                 onClick={handleSend}
                 disabled={!input.trim() || isLoading}
                 size="icon"

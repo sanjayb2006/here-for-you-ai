@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 
 const details = {
-  chat: ["AI chat", "Send messages and recent conversation history for replies. WAH saves the conversation in your account."],
-  recovery: ["Recovery AI", "Share recovery chats, check-ins or a habit description when you ask for help. WAH saves chats and custom plans."],
+  chat: ["AI chat", "Send messages and recent conversation history for replies. WAH saves chat messages unless a local safety check stops the message before sending."],
+  recovery: ["Recovery AI", "Share recovery chats, check-ins or a habit description when you ask for help. WAH saves chats and custom plans. A local safety check may stop a submission before saving."],
   journal: ["Journal reflections", "Share the first 500 characters of an entry only when you request a reflection."],
   mood: ["Mood reflections", "Share your mood and optional note only when you request a reflection."],
 };

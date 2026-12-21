@@ -1,3 +1,5 @@
+import { SupportLink, SupportContacts } from "@/components/Support";
+import { withholdReply } from "@/lib/support";
 import { format } from "date-fns";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -6,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import AnimatedBackground from "@/components/AnimatedBackground";
-import { addictionConfig, type AddictionType, getDailyQuote, communityStories, recoveryResources } from "@/lib/recovery-data";
+import { addictionConfig, type AddictionType, getDailyQuote, recoveryResources } from "@/lib/recovery-data";
 import StreakCounter from "@/components/recovery/StreakCounter";
 import DailyCheckin from "@/components/recovery/DailyCheckin";
 import TriggerJournal from "@/components/recovery/TriggerJournal";
@@ -42,7 +44,7 @@ const RecoveryProgram = () => {
   const [program, setProgram] = useState<ProgramData | null>(null);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState(false);
-  const [showEmergencyChat, setShowEmergencyChat] = useState(false);
+  const [showSupport, setShowSupport] = useState(false);
 
   const addictionType = type as AddictionType;
   const config = addictionType === 'custom' ? customConfig : addictionConfig[addictionType as Exclude<AddictionType, 'custom'>];
@@ -122,6 +124,7 @@ const RecoveryProgram = () => {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <SupportLink />
       </div>
     );
   }
@@ -129,7 +132,6 @@ const RecoveryProgram = () => {
   const today = format(new Date(), "yyyy-MM-dd");
   const alreadyCheckedIn = program?.last_checkin_date === today;
   const quote = getDailyQuote(addictionType);
-  const stories = communityStories[addictionType] || communityStories.custom;
   const resources = recoveryResources[addictionType] || recoveryResources.custom;
 
   return (
@@ -147,46 +149,46 @@ const RecoveryProgram = () => {
             {config.label} Recovery
           </h1>
           <p className="text-muted-foreground text-sm">{config.description}</p>
+          <SupportLink />
+          {type === "substances" && (
+            <p className="text-sm">For help changing substance use or managing withdrawal, please speak with a healthcare professional. WAH offers check-ins and emotional support only.</p>
+          )}
         </div>
 
         {type === "custom" && savedPlan && (
           <Card className="bg-card/70">
             <CardHeader><CardTitle className="text-base">Your AI-generated plan</CardTitle></CardHeader>
-            <CardContent className="whitespace-pre-wrap break-words text-sm">{savedPlan}</CardContent>
+            <CardContent className="whitespace-pre-wrap break-words text-sm">
+              {withholdReply(savedPlan) ? "This earlier AI plan has been hidden for safety. Please speak with a qualified professional." : savedPlan}
+            </CardContent>
           </Card>
         )}
 
-        {/* Daily motivational quote */}
-        <div className={`text-center px-6 py-4 rounded-2xl bg-card/50 border ${config.borderColor} backdrop-blur-sm`}>
+        {type !== "substances" && <div className={`text-center px-6 py-4 rounded-2xl bg-card/50 border ${config.borderColor} backdrop-blur-sm`}>
           <p className="text-sm text-foreground/80 italic leading-relaxed">"{quote}"</p>
-        </div>
+        </div>}
 
-        {/* Emergency button */}
-        {program && (
+        {/* Human support is independent of AI permissions. */}
+        {!showSupport && (
           <button
-            onClick={() => setShowEmergencyChat(true)}
+            onClick={() => setShowSupport(true)}
             className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive hover:bg-destructive/20 transition-colors text-sm font-medium"
           >
             <AlertTriangle className="h-4 w-4" />
-            I'm about to relapse — help me right now
+            I need support right now
           </button>
         )}
 
-        {/* Emergency chat overlay */}
-        {showEmergencyChat && (
+        {showSupport && (
           <Card className="border-destructive/30 bg-card/90 backdrop-blur-md">
             <CardContent className="py-4">
               <div className="flex items-center justify-between mb-3">
                 <h3 className="font-semibold text-destructive text-sm">Support right now</h3>
-                <button onClick={() => setShowEmergencyChat(false)} className="text-xs text-muted-foreground hover:text-foreground">Close</button>
+                <button onClick={() => setShowSupport(false)} className="text-xs text-muted-foreground hover:text-foreground">Close</button>
               </div>
-              <p className="mb-3 text-sm">Reach out to someone you trust. If you’re in immediate danger or need urgent medical care, contact local emergency services now. WAH can’t dispatch help. Opening this panel sends nothing to AI.</p>
-              <RecoveryChat
-                addictionType={addictionType}
-                accentText={config.accentText}
-                borderColor={config.borderColor}
-                emergencyMode
-              />
+              <SupportContacts />
+              <p className="my-3 text-sm">If it’s safe, ask someone you trust to stay with you. WAH can’t dispatch help. Opening this panel sends nothing to AI.</p>
+              <SupportLink />
             </CardContent>
           </Card>
         )}
@@ -195,7 +197,7 @@ const RecoveryProgram = () => {
           <div className="text-center space-y-4 py-8">
             <p className="text-foreground">Ready to start your journey?</p>
             <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-              We'll set up a personalized 4-week program with daily tasks, an AI companion, and streak tracking.
+              Track check-ins and write about triggers. AI conversations are optional.
             </p>
             <Button
               onClick={startProgram}
@@ -225,40 +227,26 @@ const RecoveryProgram = () => {
               <TriggerJournal programId={program.id} accentText={config.accentText} />
             </div>
             <div className="space-y-4">
-              {!showEmergencyChat && (
-                <RecoveryChat addictionType={addictionType} accentText={config.accentText} borderColor={config.borderColor} />
+              <RecoveryChat key={addictionType} addictionType={addictionType} accentText={config.accentText} borderColor={config.borderColor} />
+              {addictionType !== "substances" && (
+                <WeeklyProgram
+                  currentWeek={program.current_week}
+                  accentText={config.accentText}
+                  addictionType={addictionType}
+                  startDate={program.start_date}
+                />
               )}
-              <WeeklyProgram
-                currentWeek={program.current_week}
-                accentText={config.accentText}
-                addictionType={addictionType}
-                startDate={program.start_date}
-              />
             </div>
           </div>
         )}
 
-        {/* Community Stories */}
-        <Card className="border-border/50 bg-card/60 backdrop-blur-sm">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">💬 Community Stories</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {stories.map((story, i) => (
-              <div key={i} className="p-4 rounded-xl bg-muted/20 border border-border/30">
-                <p className="text-sm text-foreground/80 italic leading-relaxed">"{story.quote}"</p>
-                <p className="text-xs text-muted-foreground mt-2">— {story.attribution}</p>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-
         {/* Resources */}
         <Card className="border-border/50 bg-card/60 backdrop-blur-sm">
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">📚 Resources & Support</CardTitle>
+            <CardTitle className="text-base">External resources</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
+            <p className="text-sm">These third-party sites have their own privacy practices. Availability varies by location.</p>
             {resources.map((r, i) => (
               <a
                 key={i}

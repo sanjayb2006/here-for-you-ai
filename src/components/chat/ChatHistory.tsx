@@ -21,7 +21,7 @@ interface ChatHistoryProps {
 
 const personaEmoji: Record<string, string> = {
   friend: "🤗",
-  parent: "🤱",
+  parent: "💛",
   therapist: "🧘",
 };
 
