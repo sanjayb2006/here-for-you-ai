@@ -1,4 +1,7 @@
 project_id = "ebqfdvigmaigpsxueead"
 
 [functions.wah-chat]
-verify_jwt = false
+verify_jwt = true
+
+[functions.recovery-chat]
+verify_jwt = true

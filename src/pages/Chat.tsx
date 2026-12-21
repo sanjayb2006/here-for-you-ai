@@ -118,13 +118,11 @@ const Chat = () => {
     }
 
     try {
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/wah-chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}` },
-        body: JSON.stringify({ messages: [...messages, { role: "user", content: userMessage }], botType }),
+      const { data, error } = await supabase.functions.invoke("wah-chat", {
+        body: { messages: [...messages, { role: "user", content: userMessage }], botType },
       });
-      if (!response.ok) throw new Error("Failed to get response");
-      const data = await response.json();
+      if (error) throw error;
+      if (typeof data?.reply !== "string" || !data.reply.trim()) throw new Error("Invalid reply");
       setMessages((prev) => [...prev, { role: "assistant", content: data.reply }]);
       await saveMessage(sid, "assistant", data.reply);
     } catch {
